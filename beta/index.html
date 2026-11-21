@@ -4250,14 +4250,14 @@ function openMax(mode){
   maxMode=mode;
   const mask=$('maxMask'); mask.dataset.mode=mode;
   if(mode==='eq'){
-    $('maxTitle').textContent='频谱全屏 · '+SP_CN[spMode]+'（双击任意处退出，单击切换风格）';
+    $('maxTitle').textContent='频谱全屏 · '+SP_CN[spMode];
     const eq=document.querySelector('.eq'), cv=$('eqCanvas');
     $('maxEqWrap').appendChild(cv);
     updateMaxEqLyric();
     clearInterval(maxEqTimer);
     maxEqTimer=setInterval(updateMaxEqLyric,250);
   }else{
-    $('maxTitle').textContent='歌词全屏 · 按住上下拖动可定位进度（双击任意处退出）';
+    $('maxTitle').textContent='歌词全屏';
     lrcExpandBefore=lrcExpand; lrcExpand=true;
     $('maxLrcWrap').appendChild($('lyricBox'));
     $('lyricBox').classList.add('in-max');
@@ -4294,7 +4294,7 @@ $('maxEq').addEventListener('click',function(e){
   mxEqTap.t=now;
   mxEqTap.timer=setTimeout(function(){
     setSpMode(SP_MODES[(SP_MODES.indexOf(spMode)+1)%SP_MODES.length]);
-    $('maxTitle').textContent='频谱全屏 · '+SP_CN[spMode]+'（双击任意处退出，单击切换风格）';
+    $('maxTitle').textContent='频谱全屏 · '+SP_CN[spMode];
   }, DBL_MS+40);
 });
 /* 歌词全屏：单击某行跳到那句，双击退出，按住上下拖动定位进度 */
@@ -5262,9 +5262,13 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.13';
-const APP_CODE = 104;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.14';
+const APP_CODE = 105;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.14', code:105, date:'2026-11-21', notes:[
+    '手机版：竖屏主页恢复显示系统信息栏（时间/电量/信号那条），不再隐藏；横屏全屏看频谱时仍隐藏，互不干扰。',
+    '界面：频谱全屏、歌词全屏顶部「双击退出／单击切换」那串提示语已去掉，只留简洁标题，退出按钮照常可用。',
+  ]},
   { v:'1.9.13', code:104, date:'2026-11-08', notes:[
     '修复：网页版/安卓「音效选了没反应」—— 均衡器面板里第一次点预设不生效，要再点一次才好',
     '- 根因：套用预设时先调应用函数、后改「音效已开启」标记，从「原声」切到任意预设的第一次，增益被写成全零。已改为先算标记再应用（预设按钮、拖滑块、归零三处同修）',
@@ -5583,12 +5587,6 @@ const CHANGELOG = [
   ]},
   { v:'1.3.6', code:11, date:'2026-11-03', notes:[
     '恢复经典布局：收藏/定时/随机/循环四个按钮移到独立第二排，竖排标签回归。'
-  ]},
-  { v:'1.3.5', code:10, date:'2026-11-03', notes:[
-    '音效行恢复单行布局，右侧箭头不再被裁；极窄屏幕自动隐藏「音效/音质」文字标签，保证下拉框完整可见。'
-  ]},
-  { v:'1.3.4', code:9, date:'2026-11-03', notes:[
-    '修复音质下拉过窄导致右侧箭头被裁掉的问题。'
   ]},
   { v:'1.3.3', code:8, date:'2026-11-03', notes:[
     '收藏更好用：收藏视图新增「存为歌单」，一键把收藏变成可自由增删的普通歌单。',

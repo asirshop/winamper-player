@@ -1,12 +1,11 @@
 {
-  "version": "1.9.13",
-  "code": 104,
+  "version": "1.9.14",
+  "code": 105,
   "channel": "stable",
-  "url": "https://github.com/asirshop/winamper-player/releases/download/v1.9.13/winamper-gold-v1.9.13.apk",
+  "url": "https://github.com/asirshop/winamper-player/releases/download/v1.9.14/winamper-gold-v1.9.14.apk",
   "notes": [
-    "修复：网页版/安卓「音效选了没反应」—— 均衡器面板里第一次点预设不生效，要再点一次才好",
-    "- 根因：套用预设时先调应用函数、后改「音效已开启」标记，从「原声」切到任意预设的第一次，增益被写成全零。已改为先算标记再应用（预设按钮、拖滑块、归零三处同修）",
-    "- 另说明：在线网络流走浏览器原生输出、不经过音频图，此时选音效不会有变化，缓存完成或下载后立即生效；现在会明确提示，不再让人以为开关坏了"
+    "手机版：竖屏主页恢复显示系统信息栏（时间/电量/信号那条），不再隐藏；横屏全屏看频谱时仍隐藏，互不干扰。",
+    "界面：频谱全屏、歌词全屏顶部「双击退出／单击切换」那串提示语已去掉，只留简洁标题，退出按钮照常可用。"
   ],
   "page": "https://asirshop.github.io/winamper-player/"
 }
