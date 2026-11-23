@@ -32,7 +32,7 @@ Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages 
 
 Open the hosted page (or double-click the downloaded `index.html`) and start playing immediately:
 
-**https://siwey.gitee.io/winamper-player/**
+**https://siwey.gitee.io/winamper-player/**  （仓库开启 Gitee Pages 后可用；未开启时请先下载 `index.html` 本地双击运行）
 
 Works on Windows, macOS, Linux, Android, iOS/iPadOS, and most smart-TV / car browsers.
 
@@ -109,7 +109,8 @@ Music, lyrics and cover art retrieved from third-party sources remain the proper
 
 ### 三种用法
 
-- **官网主页**：<https://siwey.gitee.io/winamper-player/home.html> —— 功能展示、五种频谱实拍与全部下载入口。
+- **官网主页**：<https://siwey.gitee.io/winamper-player/home.html> —— 功能展示、五种频谱实拍与全部下载入口（需先开启 Gitee Pages）。
+- **直接下载网页版**：<https://gitee.com/siwey/winamper-player/raw/main/index.html> —— 下载后双击即可离线运行。
 - **网页版（免安装）**：浏览器打开 <https://siwey.gitee.io/winamper-player/> 即可使用，电脑、手机、平板、电视、车机浏览器都能跑。
 - **安卓版**：到 [Releases](https://gitee.com/siwey/winamper-player/releases) 下载 APK，3.9 MB，支持 Android 5.1 及以上；也可直接下载仓库中的 `WINAMPER-金玉版-v1.9.14-debug.apk`。
 
