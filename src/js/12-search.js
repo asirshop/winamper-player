@@ -623,7 +623,8 @@ $('lyricPickList').addEventListener('click',async e=>{
   const cand=($('lyricPickList')._cand||[])[+row.dataset.i]; if(!cand) return;
   const tr=currentPl().tracks[state.track]; if(!tr) return;
   toast('正在加载歌词…');
-  const lrcText=await gdLyric(cand.id);
+  /* LRCLIB 候选自带歌词文本，直接用；原接口候选仍走 gdLyric，一行未改 */
+  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id);
   if(!lrcText||!lrcText.trim()){ toast('该候选无歌词','warn'); return; }
   tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText);
   $('lyricMask').classList.remove('show');

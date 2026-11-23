@@ -203,4 +203,42 @@ document.querySelector('.lyrics').addEventListener('click',function(e){
   lrcTap.timer=setTimeout(function(){ jumpLrc(i); }, DBL_MS+40);
 });
 
+/* ===== LRCLIB：可选的备用歌词源（不动原接口，也不动自动匹配） =====
+   LRCLIB 免费、无需 key、Access-Control-Allow-Origin:*，syncedLyrics 自带时间轴。
+   只有用户主动点弹窗里的「LRCLIB 搜」才会走这里；原「搜索歌词」按钮与
+   点歌自动匹配仍走原接口，一行没改。结果塞进同一个候选列表，带 LRCLIB 标记，
+   点选时直接用随结果返回的歌词文本，不再发第二次请求。 */
+async function lrclibSearch(){
+  const inp=$('lrcKw'), tip=$('lyricPickTip'), list=$('lyricPickList');
+  const kw=String((inp&&inp.value)||'').trim();
+  if(!kw){ toast('先输入歌名或歌手','warn'); return; }
+  if(typeof lrcSearching!=='undefined' && lrcSearching){ toast('正在搜索，请稍候','warn'); return; }
+  tip.textContent='正在从 LRCLIB 搜「'+kw+'」…';
+  list.innerHTML='<div class="lyric-pick-row" style="cursor:default">加载中…</div>';
+  list._cand=[];
+  try{
+    const r=await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(kw),{mode:'cors'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const arr=await r.json();
+    const cands=(Array.isArray(arr)?arr:[]).filter(x=>x&&(x.syncedLyrics||x.plainLyrics)).map(x=>({
+      name:x.trackName||x.name||'', art:x.artistName||'', src:'lrclib',
+      lrcTxt:x.syncedLyrics||x.plainLyrics
+    }));
+    if(!cands.length){
+      tip.textContent='LRCLIB 没找到「'+kw+'」。可改关键词，或用「搜索歌词」走原接口。';
+      list.innerHTML='<div class="lyric-pick-row" style="cursor:default">无结果 —— LRCLIB 暂无这首歌词</div>';
+      return;
+    }
+    tip.textContent='LRCLIB：「'+kw+'」共 '+cands.length+' 个候选，点击选择：';
+    list.innerHTML=cands.map(function(c,i){
+      return '<div class="lyric-pick-row" data-i="'+i+'"><span class="s-no">'+(i+1)+'</span><span class="lp-name">'+esc(c.name)+'</span><span class="lp-art">'+esc(c.art)+'</span><span class="s-badge">LRCLIB</span></div>';
+    }).join('');
+    list._cand=cands;
+  }catch(e){
+    tip.textContent='LRCLIB 连接失败（'+(e&&e.message||'网络错误')+'），可改用「搜索歌词」。';
+    list.innerHTML='<div class="lyric-pick-row" style="cursor:default">连接失败</div>';
+  }
+}
+const lrclibBtn=$('lrcLRCLIB'); if(lrclibBtn) lrclibBtn.addEventListener('click',lrclibSearch);
+
 

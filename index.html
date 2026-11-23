@@ -1759,6 +1759,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
         <input type="text" id="lrcKw" placeholder="歌名 / 歌手，改完点搜索或按回车" autocomplete="off">
         <button id="lrcSearch">搜索歌词</button>
         <button id="lrcKwReset" title="恢复成当前歌曲的名字">用回歌名</button>
+        <button id="lrcLRCLIB" title="从 LRCLIB 公开歌词库搜索（可选备用来源，不影响原搜索）">LRCLIB 搜</button>
       </div>
       <div class="lyric-pick-tip" id="lyricPickTip">正在搜索…</div>
       <div class="lyric-pick-list" id="lyricPickList"></div>
@@ -4370,6 +4371,44 @@ document.querySelector('.lyrics').addEventListener('click',function(e){
   lrcTap.timer=setTimeout(function(){ jumpLrc(i); }, DBL_MS+40);
 });
 
+/* ===== LRCLIB：可选的备用歌词源（不动原接口，也不动自动匹配） =====
+   LRCLIB 免费、无需 key、Access-Control-Allow-Origin:*，syncedLyrics 自带时间轴。
+   只有用户主动点弹窗里的「LRCLIB 搜」才会走这里；原「搜索歌词」按钮与
+   点歌自动匹配仍走原接口，一行没改。结果塞进同一个候选列表，带 LRCLIB 标记，
+   点选时直接用随结果返回的歌词文本，不再发第二次请求。 */
+async function lrclibSearch(){
+  const inp=$('lrcKw'), tip=$('lyricPickTip'), list=$('lyricPickList');
+  const kw=String((inp&&inp.value)||'').trim();
+  if(!kw){ toast('先输入歌名或歌手','warn'); return; }
+  if(typeof lrcSearching!=='undefined' && lrcSearching){ toast('正在搜索，请稍候','warn'); return; }
+  tip.textContent='正在从 LRCLIB 搜「'+kw+'」…';
+  list.innerHTML='<div class="lyric-pick-row" style="cursor:default">加载中…</div>';
+  list._cand=[];
+  try{
+    const r=await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(kw),{mode:'cors'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const arr=await r.json();
+    const cands=(Array.isArray(arr)?arr:[]).filter(x=>x&&(x.syncedLyrics||x.plainLyrics)).map(x=>({
+      name:x.trackName||x.name||'', art:x.artistName||'', src:'lrclib',
+      lrcTxt:x.syncedLyrics||x.plainLyrics
+    }));
+    if(!cands.length){
+      tip.textContent='LRCLIB 没找到「'+kw+'」。可改关键词，或用「搜索歌词」走原接口。';
+      list.innerHTML='<div class="lyric-pick-row" style="cursor:default">无结果 —— LRCLIB 暂无这首歌词</div>';
+      return;
+    }
+    tip.textContent='LRCLIB：「'+kw+'」共 '+cands.length+' 个候选，点击选择：';
+    list.innerHTML=cands.map(function(c,i){
+      return '<div class="lyric-pick-row" data-i="'+i+'"><span class="s-no">'+(i+1)+'</span><span class="lp-name">'+esc(c.name)+'</span><span class="lp-art">'+esc(c.art)+'</span><span class="s-badge">LRCLIB</span></div>';
+    }).join('');
+    list._cand=cands;
+  }catch(e){
+    tip.textContent='LRCLIB 连接失败（'+(e&&e.message||'网络错误')+'），可改用「搜索歌词」。';
+    list.innerHTML='<div class="lyric-pick-row" style="cursor:default">连接失败</div>';
+  }
+}
+const lrclibBtn=$('lrcLRCLIB'); if(lrclibBtn) lrclibBtn.addEventListener('click',lrclibSearch);
+
 
 /* ================= 播放列表 UI ================= */
 const dlSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>';
@@ -5262,9 +5301,14 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.14';
-const APP_CODE = 105;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.15';
+const APP_CODE = 106;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.15', code:106, date:'2026-11-23', notes:[
+    '歌词：在线匹配弹窗新增「LRCLIB 搜」可选备用源 —— 原接口与自动匹配不变，点一下才走 LRCLIB。',
+    '- LRCLIB 免费公开、无需登录，返回自带时间轴的歌词；搜到的结果和原接口混在同一列表里，带 LRCLIB 标记，点选即可套用',
+    '- 原有「搜索歌词」按钮、点歌自动匹配、播放和频谱逻辑一行未动；LRCLIB 连不上或搜不到时直接提示，可照旧用原接口或加载本地 .lrc',
+  ]},
   { v:'1.9.14', code:105, date:'2026-11-21', notes:[
     '手机版：竖屏主页恢复显示系统信息栏（时间/电量/信号那条），不再隐藏；横屏全屏看频谱时仍隐藏，互不干扰。',
     '界面：频谱全屏、歌词全屏顶部「双击退出／单击切换」那串提示语已去掉，只留简洁标题，退出按钮照常可用。',
@@ -5591,10 +5635,6 @@ const CHANGELOG = [
   { v:'1.3.3', code:8, date:'2026-11-03', notes:[
     '收藏更好用：收藏视图新增「存为歌单」，一键把收藏变成可自由增删的普通歌单。',
     '最近播放视图新增「清空记录」。'
-  ]},
-  { v:'1.3.2', code:7, date:'2026-11-03', notes:[
-    '音效/音质下拉宽度重新分配，比例更协调。',
-    '按钮与下拉框整体配色优化：悬停微亮、按下下压，激活态改为柔光效果。'
   ]},
 ];
 
@@ -6918,7 +6958,8 @@ $('lyricPickList').addEventListener('click',async e=>{
   const cand=($('lyricPickList')._cand||[])[+row.dataset.i]; if(!cand) return;
   const tr=currentPl().tracks[state.track]; if(!tr) return;
   toast('正在加载歌词…');
-  const lrcText=await gdLyric(cand.id);
+  /* LRCLIB 候选自带歌词文本，直接用；原接口候选仍走 gdLyric，一行未改 */
+  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id);
   if(!lrcText||!lrcText.trim()){ toast('该候选无歌词','warn'); return; }
   tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText);
   $('lyricMask').classList.remove('show');
