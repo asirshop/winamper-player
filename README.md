@@ -3,7 +3,7 @@
 <p align="center"><img src=".github/social-preview.png" alt="WINAMPER Gold — lightweight single-file music player" width="720"></p>
 
 **A lightweight, single-file music player for the web and Android.**
-Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages — in a 3.9 MB APK or a single 470 KB HTML file.
+Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages — in a 4.0 MB APK or a single 470 KB HTML file.
 
 [**下载官网 / 宣传页**](https://siwey.gitee.io/winamper-player/home.html) · [中文说明](#中文说明) · [繁體中文](#繁體中文說明) · **English**
 
@@ -14,7 +14,7 @@ Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages 
 | | |
 |---|---|
 | **One file, no install** | The whole player is a single `index.html` (~470 KB). Open it in any browser — no server, no build step, no dependencies. |
-| **Tiny Android app** | 3.9 MB APK, `minSdk 22` (Android 5.1+). Runs on old phones, car head units, TV boxes and tablets. |
+| **Tiny Android app** | 4.0 MB APK, `minSdk 22` (Android 5.1+). Runs on old phones, car head units, TV boxes and tablets. |
 | **Local + online** | Play local MP3 / FLAC / WAV / M4A / OGG with embedded cover art and lyrics, or search public music APIs. |
 | **10-band equalizer** | Professional EQ with a live frequency-response curve, preamp with auto headroom, and 13 presets. |
 | **5 spectrum modes** | Neon / Aurora / Ring / Flame / Stardust — GPU-cheap rendering that stays smooth even on low-end devices. |
@@ -40,7 +40,7 @@ Works on Windows, macOS, Linux, Android, iOS/iPadOS, and most smart-TV / car bro
 
 ## Download the Android APK
 
-Grab the latest build from the [Releases](https://gitee.com/siwey/winamper-player/releases) page, or download `WINAMPER-金玉版-v1.9.14-debug.apk` directly from the repository.
+Grab the latest build from the [Releases](https://gitee.com/siwey/winamper-player/releases) page, or download `WINAMPER-金玉版-v1.9.15-debug.apk` directly from the repository.
 
 - Requires Android 5.1 (API 22) or newer
 - Allow "install from unknown sources" when prompted
@@ -112,7 +112,7 @@ Music, lyrics and cover art retrieved from third-party sources remain the proper
 - **官网主页**：<https://siwey.gitee.io/winamper-player/home.html> —— 功能展示、五种频谱实拍与全部下载入口（需先开启 Gitee Pages）。
 - **直接下载网页版**：<https://gitee.com/siwey/winamper-player/raw/main/index.html> —— 下载后双击即可离线运行。
 - **网页版（免安装）**：浏览器打开 <https://siwey.gitee.io/winamper-player/> 即可使用，电脑、手机、平板、电视、车机浏览器都能跑。
-- **安卓版**：到 [Releases](https://gitee.com/siwey/winamper-player/releases) 下载 APK，3.9 MB，支持 Android 5.1 及以上；也可直接下载仓库中的 `WINAMPER-金玉版-v1.9.14-debug.apk`。
+- **安卓版**：到 [Releases](https://gitee.com/siwey/winamper-player/releases) 下载 APK，4.0 MB，支持 Android 5.1 及以上；也可直接下载仓库中的 `WINAMPER-金玉版-v1.9.15-debug.apk`。
 
 ### 主要功能
 
