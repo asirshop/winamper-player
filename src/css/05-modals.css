@@ -50,13 +50,14 @@
   transition: width .25s ease; }
 .cache-actions { margin-top: 9px; }
 .cache-actions select { flex: 0 0 auto; width: auto; min-width: 92px; }
-.lrc-find { display: flex; gap: 6px; align-items: center; }
-.lrc-find input { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 9px; border-radius: 5px;
+.lrc-find { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* 歌名搜索框独占一行（输入区不再被三个按钮挤成只剩一个字），三个按钮均分下一行 */
+.lrc-find input { flex: 1 1 100%; width: 100%; box-sizing: border-box; min-width: 0; height: 34px; padding: 0 9px; border-radius: 5px;
   background: var(--lcd); border: 1px solid var(--chrome-edge); color: var(--txt);
   font-family: inherit; font-size: 16px; outline: none; }
 .lrc-find input:focus { border-color: var(--accent-lo); }
-.lrc-find button { font-family: inherit; font-size: 12px; color: var(--txt); background: var(--btn-bg);
-  border: 1px solid var(--chrome-edge); border-radius: 4px; padding: 6px 10px; min-height: 34px;
+.lrc-find button { flex: 1 1 0; min-width: 0; font-family: inherit; font-size: 12px; color: var(--txt); background: var(--btn-bg);
+  border: 1px solid var(--chrome-edge); border-radius: 4px; padding: 6px 4px; min-height: 34px;
   cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 var(--bevel-hi); }
 .lrc-find button:hover:not(:disabled) { filter: brightness(1.12); }
 .lrc-find button:disabled { opacity: .5; cursor: default; }

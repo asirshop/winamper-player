@@ -1,9 +1,12 @@
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.15';
-const APP_CODE = 106;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.16';
+const APP_CODE = 107;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.16', code:107, date:'2026-11-23', notes:[
+    '界面：歌词匹配弹窗的歌名搜索框改为独占一行，三个按钮（搜索歌词/用回歌名/LRCLIB 搜）下移均分一行，窄屏不再把输入框挤到只剩一个字。',
+  ]},
   { v:'1.9.15', code:106, date:'2026-11-23', notes:[
     '歌词：在线匹配弹窗新增「LRCLIB 搜」可选备用源 —— 原接口与自动匹配不变，点一下才走 LRCLIB。',
     '- LRCLIB 免费公开、无需登录，返回自带时间轴的歌词；搜到的结果和原接口混在同一列表里，带 LRCLIB 标记，点选即可套用',
