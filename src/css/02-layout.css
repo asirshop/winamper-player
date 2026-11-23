@@ -1,0 +1,90 @@
+/* ============ 标题栏 ============ */
+.titlebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px;
+  background: var(--titlebar); border-bottom: 1px solid var(--chrome-edge); }
+.logo { font-family: Arial, Helvetica, sans-serif; font-weight: 900; font-size: 20px; letter-spacing: 1px;
+  background-image: linear-gradient(180deg,var(--logo-1),var(--logo-2) 40%,var(--logo-3) 90%,var(--logo-4));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(10,15,26,.8)); white-space: nowrap; }
+.titlebar .tb-spacer { flex: 1 1 auto; min-width: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button, .tb-user .user-btn { display: inline-flex; align-items: center; gap: 5px; font-family: inherit; font-size: 12px; font-weight: 600;
+  color: var(--txt); background: var(--btn-bg); border: 1px solid var(--chrome-edge); border-radius: 5px;
+  padding: 6px 10px; cursor: pointer; box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; transition: filter .12s ease; }
+.actions button:hover, .tb-user .user-btn:hover { filter: brightness(1.12); }
+.actions button:active, .tb-user .user-btn:active { filter: brightness(.9); box-shadow: 0 2px 4px inset rgba(0,0,0,.4); }
+.actions button .ic, .tb-user .user-btn .ic { width: 14px; height: 14px; }
+.actions .primary { background: linear-gradient(180deg,var(--accent-hi),var(--accent-lo)); border-color: var(--accent-edge); }
+/* 「在线搜索」是开关而不是主操作：默认与其它按钮同款，面板展开时才描边点亮，
+   避免常亮高亮块一直抢视觉重心（与随机/循环键用同一套描边语言） */
+.actions button.act-toggle.on { color: var(--accent-hi);
+  border-color: color-mix(in srgb, var(--accent-hi) 70%, var(--chrome-edge)); }
+.actions .user-btn { display: inline-flex; align-items: center; gap: 5px; }
+.actions .user-btn .uname { font-weight: 600; }
+.user-btn .uavatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
+  border: 1px solid var(--chrome-edge); box-shadow: 0 0 0 1px rgba(0,0,0,.25); display: none; }
+.user-btn .uavatar.show { display: inline-block; }
+.avatar-row { align-items: flex-start; }
+.avatar-pick { position: relative; width: 140px; height: 140px; border-radius: 50%; overflow: hidden;
+  cursor: pointer; border: 2px solid var(--accent-edge); background: var(--lcd); flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; }
+.avatar-pick img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.avatar-pick img.show { display: block; }
+.avatar-pick .avatar-ph { font-size: 60px; color: var(--txt-dim); }
+.avatar-pick .avatar-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: #fff; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .12s; text-align: center; }
+.avatar-pick:hover .avatar-hint { opacity: 1; }
+.avatar-actions { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
+.avatar-tip { font-size: 11px; color: var(--txt-dim); line-height: 1.5; }
+.skin-box { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
+.skin-label { font-size: 11px; font-weight: 700; color: var(--head-text); letter-spacing: .5px; white-space: nowrap; }
+#skinSel { font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; color: var(--txt);
+  background: var(--btn-bg); border: 1px solid var(--chrome-edge); border-radius: 5px;
+  padding: 0 20px 0 8px; height: 30px; cursor: pointer; outline: none; text-align: left;
+  /* 自绘下拉箭头，避免原生箭头压住文字 */
+  -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--txt-dim) 50%),
+                    linear-gradient(135deg, var(--txt-dim) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 13px, calc(100% - 7px) 13px;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; transition: filter .12s ease; }
+#skinSel:hover { filter: brightness(1.12); }
+#skinSel option { background: var(--chrome-lo); color: var(--txt); }
+
+/* ============ 主体 ============ */
+.main { display: grid; grid-template-columns: 1fr; gap: 0; }
+@media (min-width: 820px) { .main { grid-template-columns: 380px 1fr; gap: 0 10px; }
+  .main > .left { border-right: 1px solid var(--chrome-edge); padding-right: 10px; }
+  .main > .right { padding-left: 2px; } }
+
+/* ============ 折叠屏 / 大屏适配（v1.8.0） ============ */
+/* A 档：放宽限宽，展开后不再两侧大留白 */
+@media (min-width: 1200px) { .winamp { max-width: 1200px; } }
+@media (min-width: 1600px) { .winamp { max-width: 1500px; } }
+/* A 档：大屏左栏加宽、LCD 升高，频谱/均衡器更舒展 */
+@media (min-width: 1200px) { .display { height: 118px; } }
+@media (min-width: 1400px) {
+  .main { grid-template-columns: 440px 1fr; }
+  .display { height: 128px; } }
+
+/* B 档：近正方形（折叠屏展开态，宽高比 1:1 ~ 6:5 且够宽）→ 三栏布局：
+   左=播放台 | 中=歌词 | 右=歌单。用 display:contents 把 .left 的两个子块
+   提升为网格项，不改 DOM、不影响旧断点。 */
+@media (min-width: 1100px) and (max-aspect-ratio: 6/5) {
+  .main { grid-template-columns: minmax(380px, 10fr) minmax(260px, 8fr) minmax(300px, 9fr); gap: 0 14px; }
+  .main > .left { display: contents; }
+  .left > .ctl, .left > .lyrics { border-right: 1px solid var(--chrome-edge); padding-right: 14px; }
+  .left > .ctl { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 12px 0; }
+  .left > .lyrics { display: flex; flex-direction: column; min-height: 520px; }
+  .main > .right { padding-left: 2px; min-height: 520px; }
+  .display { height: 150px; }
+  .lyric { font-size: 15px; }
+  .lyric.cur { font-size: 19px; } }
+.panel { background: var(--panel-bg); border-top: 1px solid var(--bevel-hi); }
+.panel-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel-head);
+  border-top: 1px solid var(--bevel-hi); border-bottom: 1px solid var(--chrome-edge); font-size: 11px; font-weight: 700;
+  letter-spacing: .5px; color: var(--head-text); text-transform: uppercase; }
+.panel-head .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.panel-head .sp { flex: 1 1 auto; }
+.left { display: flex; flex-direction: column; min-width: 0; }
+.ctl { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 12px; }
+

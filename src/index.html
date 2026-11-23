@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WINAMPER 金玉版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232c3a52'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%2300d15a'%3EW%3C/text%3E%3C/svg%3E">
+<style>
+/* @include css/01-base.css */
+/* @include css/02-layout.css */
+/* @include css/03-player.css */
+/* @include css/04-panels.css */
+/* @include css/05-modals.css */
+/* @include css/06-responsive.css */
+</style>
+</head>
+<body data-skin="classic">
+
+<!-- ============ 播放器窗口 ============ -->
+<div class="winamp">
+  <!-- 标题栏 -->
+  <header class="titlebar">
+    <!-- 第一排：品牌居左，帮助 + 语言居右 -->
+    <div class="tb-brand">
+      <div class="logo">WINAMPER</div><span class="logo-badge">金玉版</span><button class="ver-badge" id="verBadge" title="版本信息 / 更新说明"></button>
+      <span class="tb-spacer"></span>
+      <span class="top-nav" id="topNav">
+        <select id="langSel" class="lang-sel" title="Language / 语言" aria-label="选择界面语言">
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+        </select>
+        <button id="pgHelpBtn" title="使用帮助">帮助</button>
+      </span>
+    </div>
+    <!-- 第二排：用户档案（原「访客」键） -->
+    <div class="tb-user">
+      <button id="btnUser" class="user-btn" title="用户档案与歌单管理">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><img class="uavatar" id="uAvatar" alt="头像"><span class="uname" id="unameBtn">访客</span>
+      </button>
+    </div>
+    <!-- 第三排：打开音乐 / 在线搜索 / 排行榜 / 外观 / 退出 -->
+    <div class="actions">
+      <button id="btnMusic" title="打开本地音乐文件（mp3/flac/wav/m4a/ogg）">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>打开音乐
+      </button>
+      <button id="btnSearch" class="act-toggle" title="在线搜索并播放歌曲（点击展开/收起）" aria-expanded="false">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>在线搜索
+      </button>
+      <button id="btnChart" title="音乐排行榜：把榜单歌曲加入歌单播放">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20v-9M12 20V4M19 20v-6"></path></svg>排行榜
+      </button>
+      <span class="skin-box" title="切换皮肤主题">
+        <label class="skin-label" for="skinSel">外观</label>
+        <select id="skinSel" aria-label="选择皮肤">
+          <option value="classic">经典蓝</option>
+          <option value="mecha">极客绿</option>
+          <option value="punk">暗夜紫</option>
+          <option value="autumn">暖阳橙</option>
+          <option value="pink">樱花粉</option>
+        </select>
+      </span>
+      <button id="btnExitApp" data-home="actions" title="保存并退出播放器">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>退出
+      </button>
+    </div>
+  </header>
+
+  <!-- 搜索面板 -->
+  <section class="search" id="searchPanel">
+    <div class="panel-head"><span class="dot"></span>在线搜索 <span class="sp"></span><span style="text-transform:none;font-weight:400">免登录 · 直连公开接口</span><button id="btnCollapseSearch" class="collapse-btn" title="收起 / 展开搜索清单">▼</button></div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="输入歌名 / 歌手，如：周杰伦 晴天" autocomplete="off">
+      <button id="btnDoSearch">搜索</button>
+      <button id="btnAutoSrc" style="background:linear-gradient(180deg,#2f7b3a,#1d5a27);border-color:#0f3a16" title="用当前关键词在所有接口间自动切换，直到找到可用源并搜索">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>自动换源搜索
+      </button>
+      <button id="btnApiCfg" style="background:var(--btn-bg);color:var(--head-text);border-color:var(--chrome-edge)">API源</button>
+    </div>
+    <div class="api-cfg" id="apiCfg">
+      <span class="src-dot ok" id="srcDot" title="当前接口源可用状态"></span>
+      <span>接口地址：</span>
+      <input type="text" id="apiBase" placeholder="https://…（单个地址，可留空）">
+      <span style="font-size:10px">（失效会自动跳到下一个可用接口）</span>
+      <textarea id="apiListImport" rows="3" placeholder="一次粘贴多个接口地址，一行一个，然后点「添加并探测」；能用的会自动记住，下次开机直接用"></textarea>
+      <button id="btnAddApis">添加并探测</button>
+      <button id="btnProbeApis">探测全部接口</button>
+      <button id="btnClearApis">清空自定义</button>
+      <input type="text" id="apiSubUrl" placeholder="订阅清单地址（一个 .json 直链，点右边拉取；没有就先点「导出清单」生成一份放到网盘/仓库）">
+      <button id="btnCommunitySrc" title="一键启用官方社区源：清单放在 GitHub 仓库里，由机器人每 6 小时自动巡检，死源自动剔除">启用社区源</button>
+      <button id="btnPullSub" title="从订阅地址拉取接口清单，自动去重、探测、记住可用的">拉取订阅</button>
+      <button id="btnExportSub" title="把当前接口清单导出成 JSON，放到任意可公开访问的地址即可当订阅源">导出清单</button>
+      <button id="btnCheckSub" title="立即检查订阅清单有没有新版本（有变化会自动应用）">检查更新</button>
+      <span style="flex:1 1 100%;font-size:10px;line-height:1.6">订阅清单只认「接口地址」，不会加载或执行清单里的 .js 插件脚本（避免执行来路不明的代码）。</span>
+      <pre id="apiSrcState" class="api-state"></pre>
+    </div>
+    <p class="s-hint">在线搜索依赖公开第三方接口，歌词不保证匹配、播放链接有时效；搜索失败可点「自动换源」，无法联网时请改用本地播放。</p>
+    <div class="search-res" id="searchRes"></div>
+  </section>
+
+  <div class="main">
+    <!-- 左栏：主控 + 歌词 -->
+    <div class="left">
+      <div class="ctl">
+        <!-- 横屏专用工具条：把顶栏的「打开音乐/在线搜索/皮肤/用户」移到这里，顶栏只留品牌+退出，不挤 -->
+        <div class="land-tools" id="landTools"></div>
+        <div class="display" id="lcdDisplay" title="点击切换外观皮肤">
+          <!-- 右侧预留的封面位：有专辑图才显示，没有就完全不占位（见 .display.has-pic） -->
+          <div class="d-cover" id="dCover" aria-hidden="true">
+            <img id="dCoverImg" alt="专辑封面">
+          </div>
+          <div class="d-text">
+            <div class="d-title" id="dTitle">—</div>
+            <div class="d-art" id="dArt">未知歌手</div>
+            <div class="d-foot">
+              <span class="d-status" id="dStatus">就绪</span>
+              <span class="d-sep">|</span>
+              <span class="d-info" id="dInfo">WINAMPER 金玉版</span>
+              <span class="d-prog" id="dProg">0:00 / 0:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="eqrow">
+          <span class="elabel">音效</span>
+          <select id="fxSel" title="选择音效（均衡器预设）">
+            <option value="flat">原声</option>
+            <option value="bass">低音增强</option>
+            <option value="pop">流行</option>
+            <option value="rock">摇滚</option>
+            <option value="classical">古典</option>
+            <option value="electronic">电子</option>
+            <option value="vocal">人声清晰</option>
+            <option value="treble">高音增强</option>
+            <option value="jazz">爵士</option>
+            <option value="cinema">影院</option>
+            <option value="soft">柔和</option>
+            <option value="loud">响度</option>
+            <option value="custom">自定义</option>
+          </select>
+          <button class="eq-btn" id="btnEqPanel" title="打开均衡器，逐段手动调节">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 20V12M6 8V4M12 20v-3M12 13V4M18 20v-8M18 8V4"></path><circle cx="6" cy="10" r="1.8"></circle><circle cx="12" cy="15" r="1.8"></circle><circle cx="18" cy="10" r="1.8"></circle></svg>均衡
+          </button>
+          <span class="elabel">音质</span>
+          <select id="qualitySel" title="选择音质（在线音乐码率）">
+            <option value="auto">自动（默认）</option>
+            <option value="128">128kbps</option>
+            <option value="192">192kbps</option>
+            <option value="320">320kbps</option>
+            <option value="sq">SQ 无损</option>
+            <option value="hq">HQ 高品</option>
+          </select>
+        </div>
+        <div class="trackline">
+          <div class="eq"><canvas id="eqCanvas"></canvas><div class="sp-label" id="spLabel">柱状</div></div>
+          <div class="volcol">
+            <span class="vlabel-v">VOL</span>
+            <div class="bar vol v" id="volBar"><div class="fill" id="volFill"></div><div class="knob" id="volKnob"></div></div>
+            <span class="vnum" id="volNum">100</span>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button class="tbtn" id="btnPrev" title="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6l-9 6 9 6z"></path></svg></button>
+          <button class="tbtn skip" id="btnBack15" title="快退15秒">&laquo;15</button>
+          <button class="tbtn big" id="btnPlay" title="播放/暂停"><svg id="icPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg></button>
+          <button class="tbtn skip" id="btnFwd15" title="快进15秒">15&raquo;</button>
+          <button class="tbtn" id="btnStop" title="停止"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg></button>
+          <button class="tbtn" id="btnNext" title="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l9 6-9 6z"></path></svg></button>
+        </div>
+        <div class="trow2">
+          <button class="tbtn" id="btnFavNow" title="收藏这首"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg></button>
+          <button class="tbtn" id="btnSleep" title="定时关闭" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg><span id="sleepLeft" style="position:absolute;right:2px;bottom:1px;font:700 9px/1 Consolas,monospace;color:var(--accent-hi)"></span></button>
+          <button class="tbtn mode-on" id="btnShuffle" title="随机播放：开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
+          <button class="tbtn mode-on" id="btnRepeat" title="循环模式：关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span class="mode-badge" id="repeatBadge"></span></button>
+        </div>
+
+        <div class="seek">
+          <span class="time" id="curTime">0:00</span>
+          <div class="bar" id="seekBar"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div>
+          <span class="time" id="totTime">0:00</span>
+        </div>
+
+        
+      </div>
+
+      <!-- 歌词 -->
+      <div class="lyrics">
+        <div class="panel-head"><span class="dot"></span>歌词 <span class="sp"></span><span style="text-transform:none;font-weight:400;font-size:10px" id="lrcMeta"></span><button class="lhead-btn" id="btnLrcExpand" title="展开查看全部歌词行" style="display:none">展开歌词 ▾</button><button class="lhead-btn" id="btnLrc" title="打开歌词文件（.lrc）" style="display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>歌词</button><button class="lhead-btn" id="btnLrcOnline" title="在线搜索并匹配当前歌曲的歌词">在线匹配歌词</button></div>
+        <div class="lyrics-scroll" id="lyricBox"></div>
+        <div class="lyrics-empty" id="lyricEmpty" style="display:flex">
+          <div>暂无歌词</div>
+          <button id="btnLrc2">打开 .lrc 歌词文件</button>
+          <button id="btnLrcOnline2" style="background:linear-gradient(180deg,#2f7b3a,#1d5a27);border:1px solid #0f3a16">在线搜索匹配歌词</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏：歌单 -->
+    <div class="right">
+      <div class="playlist">
+        <div class="panel-head"><span class="dot"></span>播放列表 <span class="sp"></span><span id="plCount" style="text-transform:none;font-weight:400">1 首</span><button class="lhead-btn" id="btnPlExpand" title="查看全部歌单" style="display:none;margin-left:6px">全部 ▾</button></div>
+        <div class="pl-switch-row">
+          <select id="plSwitch" title="切换歌单"><option value="0">默认歌单</option></select>
+          <button id="plNew" title="新建歌单">+ 新建</button>
+          <button id="plRename" title="重命名当前歌单">重命名</button>
+          <button id="plDelPl" title="删除当前歌单">删除</button>
+        </div>
+        <div class="pl-viewtabs" id="plViewTabs">
+          <button data-view="pl" class="on">歌单</button>
+          <button data-view="fav">❤ 收藏 <span class="vt-n" id="favCount">0</span></button>
+          <button data-view="recent">最近播放 <span class="vt-n" id="recentCount">0</span></button>
+        </div>
+        <div class="pl-tools">
+          <button id="plAdd">+ 添加本地音乐</button>
+          <button id="plClear">清空</button>
+          <button id="plSave">导出歌单</button>
+          <button id="plImport">导入歌单</button>
+        </div>
+        <div class="pl-list" id="plList"></div>
+        <div class="pl-empty" id="plEmpty" style="display:none">
+          把本地音乐 <b>拖到此</b>，或点「添加本地音乐」<br>支持 mp3 / flac / wav / m4a / ogg
+        </div>
+        <div class="pl-pager" id="plPager">
+          <button id="plPrevPg" title="上一页（每页 10 首）">◀ 上一页</button>
+          <span class="pg-info" id="plPageInfo">1/1</span>
+          <button id="plNextPg" title="下一页">下一页 ▶</button>
+        </div>
+        <div class="sel-bar" id="selBar">
+          <span class="sb-info" id="sbInfo"></span>
+          <button id="sbUndo">撤销</button>
+          <button id="sbNo">收起</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="foot">
+  <span class="foot-main">WINAMPER（金玉版）音乐播放器 · <span id="footVer"></span></span>
+  <span class="foot-sub">用爱发电 · 免费无广告 · By Siwey</span>
+</p>
+
+<!-- ============ 均衡器面板 ============ -->
+<div class="modal-mask" id="eqMask">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M4 6V4M12 20v-4M12 12V4M20 20v-6M20 10V4"></path><circle cx="4" cy="8" r="2"></circle><circle cx="12" cy="14" r="2"></circle><circle cx="20" cy="12" r="2"></circle></svg>
+      均衡器<span class="mh-sub">拖动滑块实时生效</span>
+      <span class="sp"></span>
+      <button id="btnCloseEq" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="eq-presets" id="eqPresets"></div>
+      <div class="eq-curve-wrap"><canvas id="eqCurve" height="90"></canvas></div>
+      <div class="eq-graph" id="eqBands"></div>
+      <div class="eq-preamp">
+        <span class="pa-label">前级增益</span>
+        <input id="eqPreamp" type="range" min="-12" max="12" step="1" value="0">
+        <span class="pa-val" id="eqPreampVal">0 dB</span>
+      </div>
+      <div class="eq-foot">
+        <button id="eqReset">全部归零</button>
+        <button id="eqSaveCustom" class="primary">保存为自定义</button>
+      </div>
+      <div class="eq-tip">10 段专业均衡器（31Hz ~ 16kHz），范围 −12 ~ +12 dB。曲线为实时频响示意；预设按钮立刻套用，拖动任意滑块自动切到「自定义」。EQ 提升较多时前级会自动预降，避免爆音。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 版本 / 更新说明弹窗 ============ -->
+<div class="modal-mask" id="verMask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v8m0 0-3-3m3 3 3-3"></path><circle cx="12" cy="12" r="9"></circle></svg>
+      版本与更新<span class="mh-sub" id="verSub">当前 v1.1</span>
+      <span class="sp"></span>
+      <button id="btnCloseVer" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <!-- 更新操作区置顶：更新记录越来越长，按钮压在最下面要滚很久才够得着 -->
+      <div class="ver-actions">
+        <button id="btnCheckUpd" class="chart-btn">检查更新</button>
+        <button id="btnCopyLink" class="chart-btn">复制下载链接</button>
+      </div>
+      <div class="ver-ch">
+        <span class="ver-ch-label">更新通道</span>
+        <div class="ver-ch-seg" id="verChSeg">
+          <button type="button" data-ch="stable">正式版</button>
+          <button type="button" data-ch="beta">测试版</button>
+        </div>
+        <span class="ver-ch-hint" id="verChHint">测试版更新更早，可能不稳定</span>
+      </div>
+      <div id="verUpdateBox" style="display:none">
+        <div id="verUpdateMsg" style="font-size:12px;line-height:1.7;color:var(--txt-dim)"></div>
+        <div class="modal-row" style="margin-top:8px">
+          <button id="btnDoUpdate" class="primary">立即更新</button>
+          <button id="btnLaterUpdate">知道了</button>
+        </div>
+      </div>
+      <div id="verBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 排行榜弹窗 ============ -->
+<div class="modal-mask" id="chartMask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20v-9M12 20V4M19 20v-6"></path></svg>
+      排行榜<span class="mh-sub" id="chartSub"></span>
+      <span class="sp"></span>
+      <button id="btnCloseChart" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="chart-top">
+        <label for="chartSrcSel">榜单来源</label>
+        <select id="chartSrcSel" aria-label="选择榜单来源">
+          <option value="netease">网易云（官方榜单）</option>
+          <option value="kugou">酷狗（官方榜单）</option>
+        </select>
+        <button id="btnChartRefresh" class="chart-btn" title="强制刷新（忽略当天缓存）">↻ 刷新</button>
+      </div>
+      <div class="chart-tabs" id="chartTabs"></div>
+      <div class="chart-tools">
+        <span id="chartStatus" class="chart-status"></span>
+        <button id="btnChartAddAll" class="chart-btn primary" title="把当前榜单全部歌曲加入当前歌单（自动跳过已有）">全部加入歌单</button>
+      </div>
+      <div class="chart-list" id="chartList"></div>
+      <p class="chart-hint">加入歌单后点歌即可播放：播放器会自动搜索这首歌，接上现有的播放、缓存、歌词链路；重复的歌会自动跳过。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 用户档案弹窗 ============ -->
+<div class="modal-mask" id="userMask">
+  <div class="modal">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+      用户档案<span class="mh-sub">本机保存·无需密码</span>
+      <span class="sp"></span>
+      <button id="btnCloseUser" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label>头像（点击圆形选择图片，可拖动位置并缩放后裁成圆形）</label>
+        <div class="modal-row avatar-row">
+          <div class="avatar-pick" id="avatarPick" title="点击选择图片，可拖动位置并缩放后裁剪为圆形头像">
+            <span class="avatar-ph" id="avatarPh">&#128100;</span>
+            <img id="avatarImg" alt="头像">
+            <span class="avatar-hint">换头像</span>
+          </div>
+          <div class="avatar-actions">
+            <button class="primary" id="btnChooseAvatar">选择图片</button>
+            <button id="btnRemoveAvatar">移除头像</button>
+            <span class="avatar-tip">仅在本机保存，跟随当前用户。</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label>昵称（点击右侧 ✏️ 或直接双击名字可修改当前用户的名字）</label>
+        <div class="modal-row nick-row">
+          <span class="nick-text" id="nickText">访客</span>
+          <button class="nick-edit-btn" id="btnNickEdit" title="修改昵称">✏️</button>
+          <button class="nick-edit-btn" id="btnNickReset" title="重置为默认昵称（访客）">↺</button>
+          <input type="text" id="nickInput" class="nick-input" maxlength="12" placeholder="输入新昵称" style="display:none">
+          <button class="nick-ok" id="btnNickSave" title="保存" style="display:none">✅</button>
+          <button class="nick-cancel" id="btnNickCancel" title="取消" style="display:none">✕</button>
+        </div>
+        <div class="modal-tip">改名后歌单、头像等设置均不受影响；昵称不可为空、不可与已有用户重复。</div>
+      </div>
+      <div>
+        <label>切换用户（在下拉框选择用户后，可点「删除」移除该用户）</label>
+        <div class="modal-row">
+          <select id="profileSel"></select>
+          <button class="primary" id="btnSwitchProfile">切换</button>
+          <button id="btnDeleteProfile" title="删除下拉框所选用户及其全部数据" style="background:linear-gradient(180deg,#ff6b6b,#c0392b);border-color:#7a1f1f;color:#fff">删除</button>
+        </div>
+      </div>
+      <div>
+        <label>新建用户（昵称）</label>
+        <div class="modal-row">
+          <input type="text" id="newProfileName" placeholder="输入昵称，如：小明" maxlength="12">
+          <button class="primary" id="btnCreateProfile">创建</button>
+        </div>
+      </div>
+
+      <!-- 缓存管理（放在用户资料页，一级面板不再加东西） -->
+      <div>
+        <label>缓存管理（听过的歌自动存在本机，再听不耗流量）</label>
+        <div class="cache-box">
+          <div class="cache-warn" id="cacheWarn" style="display:none">升级请直接覆盖安装，不要先卸载。卸载或清除数据会连同这些缓存的歌曲一起删掉，重装后要重新下载。</div>
+          <div class="cache-line">
+            <span class="cache-k">已缓存</span>
+            <span class="cache-v" id="cacheUsed">统计中…</span>
+          </div>
+          <div class="cache-bar"><i id="cacheBar" style="width:0%"></i></div>
+          <div class="cache-line cache-sub">
+            <span id="cacheHint"><span data-t1="最多占用">最多占用 </span><b id="cacheLimit">500 MB</b><span data-t2="，超了自动删最久没听的">，超了自动删最久没听的</span></span>
+          </div>
+          <div class="modal-row cache-actions">
+            <select id="cacheLimitSel" title="缓存上限：超出后自动删除最久没听的歌">
+              <option value="200">200 MB</option>
+              <option value="500">500 MB</option>
+              <option value="1024">1 GB</option>
+              <option value="2048">2 GB</option>
+              <option value="4096">4 GB</option>
+              <option value="8192">8 GB</option>
+              <option value="20480">20 GB</option>
+            </select>
+            <button id="btnCacheClear" title="清空所有已缓存音频，不影响歌单">清空缓存</button>
+          </div>
+          <div class="modal-tip">缓存只存音频文件本身，删除不会影响歌单、用户和设置。浏览器隐私模式下可能无法缓存。</div>
+        </div>
+      </div>
+
+      <!-- 蓝牙场景（v1.7.0，仅安卓 APK 生效，网页版隐藏） -->
+      <div id="btBox" style="display:none">
+        <label>蓝牙 / 耳机</label>
+        <div class="modal-row" style="gap:10px;flex-wrap:wrap">
+          <label class="bt-opt"><input type="checkbox" id="btPauseChk"><span data-t1="断开自动暂停">断开自动暂停</span></label>
+          <label class="bt-opt"><input type="checkbox" id="btResumeChk"><span data-t1="重新连上继续播放">重新连上继续播放</span></label>
+        </div>
+        <div class="modal-tip" data-t1="蓝牙耳机或音箱断开（摘下、走出范围、拔掉耳机线）时自动暂停，避免突然外放；重新连上自动接着放。手动按的暂停不会被强行续上。">蓝牙耳机或音箱断开时自动暂停，避免突然外放；重新连上自动接着放。手动按的暂停不会被强行续上。</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ 帮助弹窗 ============ -->
+<div class="modal-mask" id="helpMask">
+  <div class="modal">
+    <div class="modal-head">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 4 2c0 1.5-2 2-2 3.5"></path><circle cx="11.5" cy="17.5" r="0.6" fill="currentColor"></circle></svg>
+      使用帮助 <span class="sp"></span>
+      <button id="btnCloseHelp" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <label>快速上手</label>
+      <ol class="help-steps">
+                <li>点标题栏「用户」打开档案页，输入昵称即可「新建用户」，多人互不干扰。</li>
+        <li>点圆形头像区可换头像，弹窗里可拖动位置、滚轮或双指缩放，再确认裁剪成圆形；「修改昵称」可给当前用户改名，「删除」可移除某用户。</li>
+        <li>昵称行点右侧 ✏️ 或直接双击名字即可改名；点 ↺ 可将当前用户重置为默认昵称「访客」。</li>
+        <li>拖拽本地音乐或 .lrc 歌词到列表即可播放。</li>
+        <li>下载在线歌曲：长按那一行选「下载」，或点行末的下载小按钮。播放过的歌直接用播放时的缓存出文件；没播过的会重新取链接，抓到的一定是真音频（不是音频就报错，不会存下打不开的假文件）。</li>
+        <li>点歌单里的一行就直接播放。想处理某一首歌：在它那行上按住不放约 0.3 秒（电脑约 0.4 秒），会弹出小菜单，里面有「播放」「下载」「移除」三个键，点「移除」即删掉这首歌，底部 6 秒内还能点「撤销」原样还原。菜单外面随便点一下、按 ESC 或滚动列表都会收起菜单。</li>
+        <li>「清空」会先弹出确认框列出整单歌曲，清空后同样 6 秒内可撤销。行末的下载小按钮（鼠标悬停出现）点一下就下载，不参与长按。</li>
+      </ol>
+      <label>常见问题</label>
+      <dl class="help-faq">
+        <dt>数据存在哪里？</dt><dd>全部自动保存在本机，不上传网络；用户、歌单与设置退出后原样恢复。</dd>
+        <dt>如何换头像 / 改名？</dt><dd>都在「用户」档案页里完成：选图后可拖动位置、滚轮或双指缩放，点金色 ✓ 圆形按钮确认裁圆；改名不影响已有歌单。</dd>
+        <dt>如何删除用户？</dt><dd>在「切换用户」下拉里选中该用户，再点红色「删除」按钮，会连同其歌单与设置一并清除。</dd>
+        <dt>如何快速改名 / 重置昵称？</dt><dd>昵称行点右侧 ✏️ 或直接双击名字即可修改；点 ↺ 可把当前用户重置为默认昵称「访客」。</dd>
+        <dt>想把歌词或频谱放大看？</dt><dd>在频谱窗上双击 → 频谱全屏，底部会同时显示当前这句和下一句歌词（单击可切换频谱风格）；在歌词区双击 → 歌词全屏，整屏滚动显示尽量多的行，屏幕正中有一条时间线：按住歌词上下拖动即可定位，松手就跳到那句的时间，播放中会自动跟随并把当前句停在时间线上。两种全屏都可以再双击任意处退出，也可以按 ESC 退出。</dd>
+        <dt>歌词搜不到怎么办？</dt><dd>点「在线匹配歌词」，弹窗最上面就是关键词输入框，已预填歌名（自动去掉了「(Live)」「【…】」这类尾巴）。搜不到就直接改：只留歌名、或写成「歌名 歌手」、或换成原唱名，改完点「搜索歌词」或按回车重搜；想还原点「用回歌名」。搜不到时提示会把光标放回输入框并选中文字，直接打字就能覆盖。搜索走接口候选池，某个接口失效会自动换下一个。实在没有，仍可用「打开 .lrc 歌词文件」挂本地歌词。</dd>
+        <dt>歌单很长，怎么翻到后面？</dt><dd>列表默认每页 10 首，底部有「◀ 上一页 / 下一页 ▶」翻页条，中间显示当前第几页；切歌时列表会自动跳到正在播放那一页，所以播到第 30 首也能一眼看到它。想看全部就点列表右上的「全部」，展开时翻页条自动隐藏，点「收起」又回到分页并停在当前曲那一页。分页只是显示方式，行号仍是真实序号，点歌、长按菜单、移除都照常。</dd>
+        <dt>怎么删除某一首歌？</dt><dd>在那一行上按住约 0.3 秒（电脑约 0.4 秒）弹出小菜单，点红色的「移除」。按住了但手指/鼠标只要移动超过一点点，就还是正常滚动或点歌，不会误弹菜单。</dd>
+        <dt>删歌会不会手滑删掉？</dt><dd>不容易。移除后底部会出现「已移除「歌名」· 6 秒内可撤销」，点「撤销」整首原样回到原来的位置；如果删的正好是正在播放的那首，会自动停止播放，撤销后高亮也回到它身上（不会自己出声）。「清空」另有确认框，列出整单歌名，确认后同样 6 秒可撤销。</dd>
+        <dt>哪些设置会被记住？</dt><dd>皮肤外观、音量、随机播放、循环模式、音效预设与开关、频谱风格（霓虹/极光/星环/烈焰/星粒）、在线音质、当前歌单与列表位置，以及歌单「全部」和歌词「展开」这两个开关，都会按用户分别自动保存。注意：自动保存只存设置与在线曲目，本地音乐本体不进自动保存（刷新后需重新挂载）。</dd>
+        <dt>下载在线歌曲得到的是打不开的文件？</dt><dd>已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。</dd>
+        <dt>以后接口地址变了怎么办？</dt><dd>不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「添加并探测」，可用的会自动加入并记住，「清空自定义」可恢复成内置那几个。面板里会列出每个接口是"正在用/备用"和"可用/失效"。</dd>
+        <dt>接口全挂了，能自动更新吗？</dt><dd>能。点右上「API源」，在"订阅清单地址"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。</dd>
+      <label style="margin-top:12px">关于</label>
+      <div class="modal-tip" style="font-size:11px;color:var(--txt-dim);">
+        WINAMPER 金玉版 · 本地音乐播放器<br>
+        作者：Siwey（QQ：851709795）<br>
+        <span data-t-lic>开源许可：AGPL-3.0（可自由使用、学习、修改；分发修改版须同样开源，禁止闭源套壳与改名商用）</span><br>
+        <a href="https://github.com/asirshop/winamper-player/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--accent-hi)">查看完整许可证</a>
+      </div>
+      <label style="margin-top:12px">反馈与留言</label>
+      <div class="fb-box">
+        <div class="fb-tip">遇到问题、想要新功能，或者想留句话？欢迎到 GitHub 留言，全球用户都能看到和回复。</div>
+        <div class="fb-actions">
+          <a class="fb-btn primary" id="fbIssue" href="https://github.com/asirshop/winamper-player/issues/new" target="_blank" rel="noopener">提个问题 / 留言</a>
+          <a class="fb-btn" id="fbList" href="https://github.com/asirshop/winamper-player/issues" target="_blank" rel="noopener">看看别人说了什么</a>
+          <a class="fb-btn" id="fbHome" href="https://github.com/asirshop/winamper-player" target="_blank" rel="noopener">项目主页</a>
+        </div>
+      </div>
+      <label style="margin-top:12px">检查更新</label>
+      <div class="fb-box">
+        <div class="fb-tip">检查有没有新版本；发现新版可一键下载安装，歌单和数据都会保留。</div>
+        <div class="fb-actions">
+          <button class="fb-btn primary" id="btnHelpCheckUpd" style="font-family:inherit">检查更新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 全屏最大化层：频谱（含两行歌词） / 歌词（含中间时间线，可拖动定位） -->
+<div class="max-mask" id="maxMask" data-mode="">
+  <div class="max-head">
+    <span id="maxTitle">全屏</span>
+    <span class="sp"></span>
+    <button id="maxExit" title="退出全屏（也可双击任意处或按 ESC）">退出全屏</button>
+  </div>
+  <div class="max-body">
+    <div class="max-eq" id="maxEq">
+      <div class="max-eq-canvas" id="maxEqWrap"></div>
+      <div class="max-eq-lyric"><div id="maxL1"></div><div id="maxL2"></div></div>
+    </div>
+    <div class="max-lrc" id="maxLrc">
+      <div class="max-lrc-hold" id="maxLrcWrap"></div>
+      <div class="max-tl" id="maxTl"><i class="tl-seg l"></i><i class="tl-seg r"></i><span class="max-tl-time" id="maxTlTime">0:00</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用确认弹窗（清空歌单等危险操作） -->
+<div class="modal-mask" id="askMask">
+  <div class="modal">
+    <div class="modal-head"><span id="askTitle">确认</span> <span class="sp"></span>
+      <button id="askClose" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-list" id="askList"></div>
+      <div class="modal-row" style="justify-content:flex-end;gap:6px">
+        <button id="askNo">取消</button>
+        <button class="danger" id="askOk" style="color:#fff;background:linear-gradient(180deg,#c0392b,#8e2118);border-color:#5e1712">移除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 歌词选择弹窗 -->
+<div class="modal-mask" id="lyricMask">
+  <div class="modal">
+    <div class="modal-head">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+      选择要匹配的歌词
+      <span class="sp"></span>
+      <button id="btnCloseLyric" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="lrc-find">
+        <input type="text" id="lrcKw" placeholder="歌名 / 歌手，改完点搜索或按回车" autocomplete="off">
+        <button id="lrcSearch">搜索歌词</button>
+        <button id="lrcKwReset" title="恢复成当前歌曲的名字">用回歌名</button>
+      </div>
+      <div class="lyric-pick-tip" id="lyricPickTip">正在搜索…</div>
+      <div class="lyric-pick-list" id="lyricPickList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 头像裁剪弹窗（可拖动 / 缩放） ============ -->
+<div class="modal-mask crop-mask" id="cropMask">
+  <div class="modal crop-modal">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M2 6a2 2 0 0 1 2-2h14v14"></path></svg>
+      调整头像位置<span class="mh-sub">拖动移动 · 滚轮/双指缩放</span>
+      <span class="sp"></span>
+      <button id="btnCropClose" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body crop-body">
+      <div class="crop-stage" id="cropStage">
+        <img id="cropImg" alt="待裁剪头像">
+        <div class="crop-guide"><span class="crop-dot"></span></div>
+      </div>
+      <div class="crop-zoom">
+        <span class="cz-label">缩小</span>
+        <input type="range" id="cropZoom" min="100" max="400" value="100" step="1" aria-label="缩放">
+        <span class="cz-label">放大</span>
+      </div>
+      <div class="crop-tip">按住图片拖动可以把人脸对准圆形选区，滚轮、双指或下方滑杆可缩放；圆圈内即为最终头像。</div>
+      <div class="crop-btns">
+        <button class="crop-ok" id="btnCropOk" title="确认裁剪" aria-label="确认裁剪"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7"></path></svg></button>
+        <button class="crop-cancel" id="btnCropCancel" title="取消" aria-label="取消"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileAvatar" class="inp-hidden" accept="image/*">
+<input type="file" id="fileImport" class="inp-hidden" accept=".json,application/json">
+<input type="file" id="filePlImport" class="inp-hidden" accept=".json,application/json">
+
+<div id="toast"><div class="box" id="toastBox">已自动恢复本地数据</div></div>
+
+<audio id="audio" preload="auto"></audio>
+<audio id="audioO" preload="auto"></audio>
+<audio id="audioB" preload="auto"></audio>
+<input type="file" id="fileMusic" class="inp-hidden" accept="audio/*" multiple>
+<input type="file" id="fileLrc" class="inp-hidden" accept=".lrc,.txt,text/plain">
+
+<script>
+/* @include js/00-native-bridge.js */
+</script>
+<script>
+(function(){
+"use strict";
+/* @include js/01-core.js */
+/* @include js/02-state.js */
+/* @include js/03-audio.js */
+/* @include js/04-cache.js */
+/* @include js/05-playback.js */
+/* @include js/06-online.js */
+/* @include js/06a-watch.js */
+/* @include js/07-lyrics.js */
+/* @include js/08-playlist-ui.js */
+/* @include js/09-user.js */
+/* @include js/10-update.js */
+/* @include js/11-profile.js */
+/* @include js/12-search.js */
+/* @include js/13-responsive.js */
+/* @include js/14-init.js */
+/* @include js/15-chart.js */
+})();
+
+</script>
+
+
+<script>
+/* @include js/16-i18n.js */
+</script>
+</body>
+</html>

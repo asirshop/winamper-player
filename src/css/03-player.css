@@ -1,0 +1,169 @@
+/* ---------- 显示屏 + 频谱 ---------- */
+.trackline { display: flex; align-items: stretch; gap: 10px; }
+.display { width: 100%; min-width: 0; height: 94px; background: var(--lcd); border: 1px solid var(--chrome-edge);
+  border-radius: 5px; box-shadow: 0 2px 6px inset rgba(0,0,0,.7); padding: 10px 14px; display: flex; flex-direction: row;
+  align-items: center; gap: 10px; overflow: hidden; }
+/* 文字区：占满剩余宽度，内容内部再竖直居中 */
+.display .d-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+/* 封面位：默认收起（宽 0、不显示），只有加上 .has-pic 才展开。
+   这样「没有图片信息」时和改造前完全一致，不占任何空间。 */
+.display .d-cover { flex: 0 0 0; width: 0; height: 0; display: none; border-radius: 4px; overflow: hidden;
+  background: rgba(0,0,0,.35); box-shadow: 0 0 0 1px var(--chrome-edge), 0 2px 8px rgba(0,0,0,.5);
+  order: 9; }   /* 按用户要求放到信息窗右侧（文字区在前） */
+.display.has-pic .d-cover { flex: 0 0 auto; width: var(--cover-sz, 64px); height: var(--cover-sz, 64px); display: block; }
+.display .d-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.display .d-cover img.hide { display: none; }
+.display .d-title { font-family: Consolas, Menlo, monospace; font-size: 17px; color: var(--lcd-text);
+  text-shadow: 0 0 6px var(--sp-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 歌手：从标题栏那两排小字里搬过来，并入信息窗 */
+.display .d-art { font-family: Consolas, Menlo, monospace; font-size: 12px; color: var(--lcd-text); opacity: .72;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 底行：播放状态 + 来源/序号/音质/音效/歌单 + 实时进度 */
+.display .d-foot { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px;
+  font-family: Consolas, Menlo, monospace; font-size: 11px; color: var(--lcd-dim); }
+.display .d-status { flex: 0 0 auto; white-space: nowrap; color: var(--lcd-text); opacity: .85; }
+.display .d-sep { flex: 0 0 auto; opacity: .35; }
+.display .d-info { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.display .d-prog { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .3px; }
+.eq { position: relative; width: auto; flex: 1 1 auto; min-width: 0; height: 160px; background: var(--lcd);
+  border: 1px solid var(--chrome-edge); border-radius: 5px; box-shadow: 0 2px 6px inset rgba(0,0,0,.7);
+  overflow: hidden; cursor: pointer; }
+.eq:active { filter: brightness(1.15); }
+#eqCanvas { width: 100%; height: 100%; display: block; }
+.eq .sp-label { position: absolute; right: 3px; bottom: 2px; font-size: 9px; letter-spacing: .5px;
+  color: var(--lcd-dim); opacity: .85; pointer-events: none; }
+
+/* ---------- 控制区 ---------- */
+.transport { display: flex; align-items: center; gap: 8px; }
+.tbtn { width: 44px; height: 40px; border-radius: 5px; cursor: pointer; background: var(--tbtn-bg);
+  border: 1px solid var(--chrome-edge); box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--tbtn-text); transition: filter .1s ease; }
+.tbtn:hover { filter: brightness(1.12); }
+.tbtn:active { filter: brightness(.85); box-shadow: 0 2px 5px inset rgba(0,0,0,.5); }
+.tbtn svg { width: 18px; height: 18px; }
+.tbtn.big { width: 56px; height: 48px; }
+.tbtn.big svg { width: 22px; height: 22px; }
+.tbtn.on { background: linear-gradient(180deg,var(--accent-hi),var(--accent-lo)); color: #fff; }
+.tbtn.off { color: var(--tbtn-off); }
+/* 播放模式键：关闭=暗灰，开启=蓝色描边（非实心），与其它功能键区分，避免两个键都亮显得冲突 */
+.tbtn.mode-on { background: var(--tbtn-bg); color: var(--accent-hi);
+  border-color: color-mix(in srgb, var(--accent-hi) 70%, var(--chrome-edge)); }
+.tbtn.mode-on.off { background: var(--tbtn-bg); color: var(--tbtn-off);
+  border-color: var(--chrome-edge); }
+.tbtn .mode-badge { font: 700 8px/1 Consolas, monospace; margin-left: 1px; letter-spacing: -.3px; }
+
+/* 进度条加长：时间只需要 4 个字符宽，原来两侧各留 76px 太浪费；
+   再让整行向面板内边距外扩一点，条体就能长一截，视觉上也和频谱窗对齐 */
+.seek { display: flex; align-items: center; gap: 8px; margin: 2px -6px 0; padding: 0 6px;
+  font-family: Consolas, Menlo, monospace; font-size: 11px;
+  color: var(--lcd-text); text-shadow: 0 0 5px var(--sp-1); }
+.seek .time { flex: 0 0 auto; min-width: 40px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seek #totTime { text-align: right; }
+/* 进度条 / 音量条：颜色全部取自当前皮肤的主题变量，随皮肤切换自动变化 */
+.bar { position: relative; flex: 1 1 auto; height: 16px;
+  background: linear-gradient(var(--lcd), color-mix(in srgb, var(--lcd) 70%, #000) 60%, var(--lcd));
+  border: 1px solid var(--chrome-edge); border-radius: 8px; cursor: pointer;
+  box-shadow: 0 2px 5px inset rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04) inset; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 8px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent-hi) 100%, #fff) 0%,
+    var(--accent-hi) 30%,
+    var(--accent-lo) 70%,
+    color-mix(in srgb, var(--accent-lo) 75%, #000) 100%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-hi) 70%, transparent),
+              0 0 2px rgba(255,255,255,.55) inset;
+  transition: box-shadow .18s ease; }
+.bar .knob { position: absolute; top: 50%; left: 0; width: 18px; height: 18px; transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff,
+    color-mix(in srgb, var(--accent-hi) 55%, #fff) 42%,
+    color-mix(in srgb, var(--accent-hi) 85%, #000) 75%,
+    var(--accent-edge));
+  border: 1px solid var(--accent-edge);
+  box-shadow: 0 1px 4px rgba(0,0,0,.55), 0 0 0 3px color-mix(in srgb, var(--accent-hi) 14%, transparent);
+  transition: width .15s ease, height .15s ease, box-shadow .15s ease; }
+
+.vrow { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding: 6px 0; }
+.vrow .vlabel { font-family: Consolas, Menlo, monospace; font-size: 10px; color: var(--txt-dim); letter-spacing: 1px; }
+.vol { flex: 1 1 auto; touch-action: none; }
+.bar:hover .fill { box-shadow: 0 0 16px color-mix(in srgb, var(--accent-hi) 80%, transparent), 0 0 3px rgba(255,255,255,.7) inset; }
+.bar:hover .knob { width: 22px; height: 22px; box-shadow: 0 1px 6px rgba(0,0,0,.6), 0 0 0 5px color-mix(in srgb, var(--accent-hi) 22%, transparent); }
+.bar:active .knob { width: 24px; height: 24px; box-shadow: 0 1px 7px rgba(0,0,0,.6), 0 0 0 6px color-mix(in srgb, var(--accent-hi) 30%, transparent); }
+.bar:active { cursor: grabbing; }
+.bar.vol { height: 18px; --v: 1; }
+.volcol { flex: 0 0 48px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; }
+.volcol .vlabel-v { font-family: Consolas, Menlo, monospace; font-size: 9px; color: var(--txt-dim); letter-spacing: 1px; }
+.volcol .vnum { font-family: Consolas, Menlo, monospace; font-size: 11px; color: var(--lcd-text); text-shadow: 0 0 5px var(--sp-1); min-width: 28px; text-align: center; }
+.bar.vol.v { flex: 1 1 auto; width: 18px; height: auto; min-height: 96px; touch-action: none; }
+.bar.vol.v .fill { left: 0; right: 0; top: auto; bottom: 0; width: auto !important; height: calc(var(--v) * 100%); }
+.bar.vol.v .knob { top: auto; bottom: calc(var(--v) * 100%); left: 50%; transform: translate(-50%, 50%); }
+.tbtn.skip { width: 46px; height: 40px; font-family: Consolas, Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: .5px; user-select: none; }
+/* 第二排功能键（收藏/定时/随机/循环）：平均分布占满整行 */
+.trow2 { display: flex; gap: 8px; margin-top: 8px; padding: 0 2px; }
+.trow2 .tbtn { flex: 1 1 0; width: auto; height: 38px; }
+
+/* ---------- 音效选择 ---------- */
+.eqrow { display: flex; align-items: center; gap: 8px; margin: 0 -6px; padding: 0 6px; }
+/* 竖排标签：字符上下堆叠（音/效），宽度固定一个字 */
+.eqrow .elabel { flex: 0 0 auto; min-width: 14px; max-width: 56px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: inherit; font-size: 11px; line-height: 1.35;
+  color: var(--txt-dim); text-align: center; word-break: break-all; letter-spacing: 0; }
+/* 两个下拉均分剩余空间，均衡器按钮固定居中；自绘窄箭头避免原生宽箭头遮挡文字 */
+#fxSel, #qualitySel { -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aebadf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center; background-size: 10px 6px;
+  padding-right: 20px !important; }
+#fxSel { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 20px 0 8px; border-radius: 5px; background-color: var(--lcd);
+  border: 1px solid var(--chrome-edge); color: var(--lcd-text); font-family: inherit; font-size: 12px; outline: none; cursor: pointer; }
+/* option 的展开列表在 WebView 里由系统绘制，不吃 select 的 font-size，
+   不显式指定就会用系统默认（约 16px），比面板 12px 大一圈。 */
+#fxSel option, #qualitySel option { background: var(--chrome-lo); color: var(--txt);
+  font-family: inherit; font-size: 13px; line-height: 1.5; padding: 6px 8px; }
+#fxSel option:checked, #qualitySel option:checked { background: var(--accent-lo); color: #fff; }
+#qualitySel { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 20px 0 8px; border-radius: 5px; background-color: var(--lcd);
+  border: 1px solid var(--chrome-edge); color: var(--lcd-text); font-family: inherit; font-size: 12px; outline: none; cursor: pointer; }
+#qualitySel.q-warn { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.fx-off { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; border-radius: 5px;
+  background: var(--btn-bg); border: 1px solid var(--chrome-edge); cursor: pointer; color: var(--tbtn-text); box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; }
+.fx-off:hover { filter: brightness(1.12); }
+.fx-off svg { width: 16px; height: 16px; }
+/* 均衡器按钮：与其他面板按键同一套配色/描边/内高光，尺寸对齐 30px 高的下拉框 */
+.eq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 0 auto;
+  height: 30px; padding: 0 8px; border-radius: 5px; font-family: inherit; font-size: 12px; font-weight: 600;
+  color: var(--txt); background: var(--btn-bg); border: 1px solid var(--chrome-edge); cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; transition: filter .12s ease; white-space: nowrap; }
+.eq-btn:hover { filter: brightness(1.12); }
+.eq-btn:active { filter: brightness(.9); box-shadow: 0 2px 4px inset rgba(0,0,0,.4); }
+.eq-btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.eq-btn.on { color: var(--accent-hi); border-color: var(--accent-lo); }
+
+/* ============ 按钮质感统一（v1.3.2 配色优化） ============
+   三类控件（顶部按钮 / 播放键 / 面板小键）共用一套规则：
+   悬停微微上浮 + 主题色微光；按下明显下压；激活态用主题色光晕而不是死板纯色。 */
+.actions button, .tb-user .user-btn, .tbtn, .eq-btn, .pl-switch-row button, .pl-tools button {
+  transition: filter .12s ease, transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.actions button:hover, .tb-user .user-btn:hover, .tbtn:hover, .eq-btn:hover,
+.pl-switch-row button:hover, .pl-tools button:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--bevel-hi), 0 2px 6px rgba(0,0,0,.45),
+              0 0 10px color-mix(in srgb, var(--accent-hi) 18%, transparent);
+}
+.actions button:active, .tb-user .user-btn:active, .tbtn:active, .eq-btn:active,
+.pl-switch-row button:active, .pl-tools button:active {
+  transform: translateY(0);
+  filter: brightness(.88);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.5);
+}
+/* 激活态（随机/循环亮起、均衡器生效中）：主题色底 + 柔光 */
+.tbtn.on { background: linear-gradient(180deg,var(--accent-hi),var(--accent-lo)); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 12px color-mix(in srgb, var(--accent-hi) 45%, transparent); }
+.eq-btn.on { color: var(--accent-hi); border-color: var(--accent-lo);
+  box-shadow: inset 0 1px 0 var(--bevel-hi), 0 0 10px color-mix(in srgb, var(--accent-hi) 30%, transparent); }
+/* 下拉框：悬停时描边提亮，聚焦时主题色环 */
+#fxSel:hover, #qualitySel:hover, .pl-switch-row select:hover { border-color: color-mix(in srgb, var(--accent-hi) 45%, var(--chrome-edge)); }
+#fxSel:focus-visible, #qualitySel:focus-visible, .pl-switch-row select:focus-visible {
+  border-color: var(--accent-hi);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-hi) 30%, transparent);
+}
+
+

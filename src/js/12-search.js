@@ -1,0 +1,632 @@
+/* ================= 在线搜索（接口源候选池 + 自动探测切换） ================= */
+function syncSearchBtnOn(){
+  const p=$('searchPanel'), b=$('btnSearch'); if(!p||!b) return;
+  const on=p.classList.contains('open');
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-expanded',on?'true':'false');
+}
+$('btnSearch').addEventListener('click',()=>{ $('searchPanel').classList.toggle('open'); syncSearchBtnOn(); });
+/* 面板也可能被别处收起（如协助按钮、自适应逻辑），统一监听 class 变化保持按钮状态一致 */
+(function(){
+  const p=$('searchPanel'); if(!p||!window.MutationObserver) return;
+  new MutationObserver(syncSearchBtnOn).observe(p,{attributes:true,attributeFilter:['class']});
+  syncSearchBtnOn();
+})();
+$('btnCollapseSearch').addEventListener('click',()=>$('searchPanel').classList.toggle('collapsed'));
+$('btnApiCfg').addEventListener('click',function(){ $('apiCfg').classList.toggle('open'); renderSrcState(); });
+$('btnDoSearch').addEventListener('click',doSearch);
+$('searchInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+function srcDot(mode){ const d=$('srcDot'); d.className='src-dot'+(mode==='ok'?' ok':mode==='busy'?' busy':''); }
+/* 跨域回退：接口本身带 access-control-allow-origin:*，网页直连即可，不需要代理。
+   原先兜底的公共代理已全部失效（allorigins 停服、codetabs 连不上、corsproxy 要 key、
+   cors.lol 限流），留着只会让每次失败多等 4 秒、还占住连接池——
+   连续切歌时几首叠在一起，正在播的那首也跟着抢不到带宽，表现为「点哪首都不播」。
+   真正要治的是接口偶发 503（Cloudflare 限流）：隔几百毫秒重试一次基本就过。 */
+async function apiOnce(url,ms){
+  const c=new AbortController(); const t=setTimeout(function(){c.abort();},ms);
+  try{
+    const r=await fetch(url,{mode:'cors',signal:c.signal});
+    if(r.ok){ const j=await r.json(); return j?{ok:true,data:j}:{ok:false,retry:false}; }
+    /* 429/5xx = 对方限流或过载，退避后重试通常能过；其余 4xx 是请求本身有问题，重试没意义 */
+    return {ok:false, retry:(r.status===429||r.status>=500), status:r.status};
+  }catch(e){
+    return {ok:false, retry:true, status:0};      /* 网络抖动/超时：值得再试 */
+  }finally{ clearTimeout(t); }
+}
+async function apiJson(url){
+  /* 实测该接口 503 率约 15~20%、响应 2~4 秒，单次失败很常见。
+     重试 4 次（退避递增）后成功率 ≥ 99.9%；同时设 13 秒总预算，
+     避免切歌时几个请求叠在一起无限等——那正是「点哪首都不播」的元凶。 */
+  const t0=Date.now();
+  for(let i=0;i<4;i++){
+    if(Date.now()-t0>13000) break;
+    const r=await apiOnce(url, i===0?5500:4000);
+    if(r.ok) return r.data;
+    if(!r.retry) return null;
+    if(i<3) await new Promise(function(res){ setTimeout(res, 320+i*480); });
+  }
+  return null;
+}
+
+/* SECTION: 接口源注册表
+   内置候选 + 用户粘贴的自定义地址；搜索/取播放地址/取歌词都先走"上次可用的那个"，
+   失败就顺着候选池往下试，试到能用的就记住它，下次开机直接用，不用每次从死接口开始等超时。 */
+const SRC_KEY='winamp_api_src_v2', SRC_LIST_KEY='winamp_api_list_v2';
+const BUILTIN_SOURCES=[
+  {id:'gdstudio', name:'GDstudio', base:'https://music-api.gdstudio.xyz/api.php', kind:'gd', origin:'builtin'}
+];
+let SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
+let curSrcId='';
+function srcById(id){ return SOURCES.filter(function(s){ return s.id===id; })[0]||null; }
+function curSrc(){ return srcById(curSrcId)||SOURCES[0]; }
+function orderedSources(){ const c=curSrc(); return [c].concat(SOURCES.filter(function(s){ return s!==c; })); }
+function setCurSrc(id,quiet){
+  if(!srcById(id)) return;
+  curSrcId=id;
+  try{ localStorage.setItem(SRC_KEY,id); }catch(e){}
+  if(!quiet) renderSrcState();
+}
+/* origin: builtin=内置 / sub=订阅清单带来 / manual=用户手动粘贴
+   saveCustom 只存 sub 与 manual，且带 origin 标记，同步时才能知道该删谁、该留谁 */
+function pushCustom(url,origin){
+  url=String(url||'').trim();
+  if(!/^https?:\/\/[^\s]+$/i.test(url)) return null;
+  url=url.replace(/\/+$/,'');
+  const dup=SOURCES.filter(function(s){ return s.base===url; })[0];
+  if(dup){
+    /* 已存在：订阅带来的源升级为 sub，避免被下次同步误删 */
+    if(origin==='sub'&&dup.origin!=='builtin') dup.origin='sub';
+    return null;
+  }
+  const host=url.replace(/^https?:\/\//i,'').split('/')[0];
+  const s={ id:'c'+SOURCES.length+'_'+host.replace(/[^a-z0-9]/gi,'').slice(0,10),
+            name:host.length>20?host.slice(0,20)+'…':host, base:url, kind:'auto', custom:true,
+            origin:origin||'manual' };
+  SOURCES.push(s); return s;
+}
+function saveCustom(){
+  try{
+    const list=SOURCES.filter(function(s){ return s.custom&&s.origin!=='builtin'; })
+      .map(function(s){ return {url:s.base, origin:s.origin||'manual', name:s.name}; });
+    localStorage.setItem(SRC_LIST_KEY, JSON.stringify(list));
+  }catch(e){}
+}
+function loadSources(){
+  SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
+  try{
+    const raw=localStorage.getItem(SRC_LIST_KEY);
+    if(raw){
+      (JSON.parse(raw)||[]).forEach(function(it){
+        /* 兼容旧版：以前只存纯地址字符串，统一视为用户手动添加 */
+        if(typeof it==='string'){ pushCustom(it,'manual'); return; }
+        if(it&&it.url){ const s2=pushCustom(it.url, it.origin==='sub'?'sub':'manual'); if(s2&&it.name) s2.name=String(it.name).slice(0,20); }
+      });
+    }
+  }catch(e){}
+  try{ const v=localStorage.getItem(SRC_KEY); if(v&&srcById(v)) curSrcId=v; }catch(e){}
+  if(!curSrcId) curSrcId=SOURCES[0].id;
+  try{ const u=localStorage.getItem(SUB_KEY); if(u&&$('apiSubUrl')) $('apiSubUrl').value=u; }catch(e){}
+}
+function renderSrcState(){
+  const box=$('apiSrcState'); if(!box) return;
+  const cur=curSrc();
+  box.textContent=SOURCES.map(function(s){
+    const mark=s.id===cur.id?'▶ 正在用':'　备用';
+    const st=s.alive===undefined?'未探测':(s.alive?'可用':'失效');
+    return mark+'｜'+s.name+'｜'+st+(s.custom?'｜自定义':'');
+  }).join('\n')+'\n共 '+SOURCES.length+' 个接口，失效会自动跳到下一个。';
+}
+
+/* ---- 两种接口形态的适配（gd 风格 / meting 风格），自定义地址自动识别 ---- */
+function mapGd(d,srcName){
+  return (d||[]).map(function(it){
+    return { name:it.name||it.title||'', art:(Array.isArray(it.artist)?it.artist.join('/'):it.artist)||it.author||'',
+             url:it.url||'',
+             meta:{ id:it.url_id||it.id||'', lyricId:it.lyric_id||it.lrc_id||it.url_id||it.id||'',
+                    picId:it.pic_id||it.pic||'' }, from:srcName };
+  }).filter(function(x){ return x.name; });
+}
+function mapMeting(d,srcName){
+  return (d||[]).map(function(it){
+    const u=String(it.url||'');
+    const mid=it.url_id||it.id||(u.match(/[?&]id=(\w+)/)||[])[1]||'';
+    return { name:it.name||it.title||'', art:(Array.isArray(it.artist)?it.artist.join('/'):it.artist)||it.author||'',
+             url:u, meta:{ id:mid, lyricId:it.lyric_id||it.lrc_id||mid, picId:it.pic_id||it.pic||'' }, from:srcName };
+  }).filter(function(x){ return x.name&&(x.url||x.meta.id); });
+}
+async function srcSearch(s,kw){
+  if(s.kind==='gd'||s.kind==='auto'){
+    const d=await apiJson(s.base+'?types=search&source=netease&name='+encodeURIComponent(kw)+'&count=20');
+    const list=mapGd(d,s.name);
+    if(list.length){ s.kind='gd'; return list; }
+  }
+  if(s.kind==='meting'||s.kind==='auto'){
+    const d=await apiJson(s.base+'?server=netease&type=search&name='+encodeURIComponent(kw));
+    const list=mapMeting(d,s.name);
+    if(list.length){ s.kind='meting'; return list; }
+  }
+  return [];
+}
+async function srcPlay(s,id,q){
+  if(!id) return null;
+  const br=QUALITY_MAP[q]||'';
+  if(s.kind==='gd'||s.kind==='auto'){
+    /* v1.9.2 修：参数名原来写成 bitrate，而该接口只认 br ——
+       等于音质选择从来没生效过，不管你选 128 还是 320，一律返回最高音质的 FLAC：
+       单曲 40~50MB、码率 1.4Mbps，网页里边下边播极容易卡在缓冲；
+       更糟的是部分 CDN 把 FLAC 谎报成 audio/mpeg，个别浏览器按 MP3 解，直接不出声。
+       这正是「缓冲完显示播放中、进度条不动、没声音」的根因。 */
+    const mk=function(b){ return s.base+'?types=url&source=netease&id='+encodeURIComponent(id)+(b?('&br='+b):''); };
+    const j=await apiJson(mk(br));
+    if(j&&j.url) return {url:j.url, exact: br?String(j.br||'')===String(br):false};
+    /* 该码率确实没有源（老歌常见）：退一档到 320，别让整首直接失败 */
+    if(br&&br!=='320'){
+      const j2=await apiJson(mk('320'));
+      if(j2&&j2.url) return {url:j2.url, exact:false};
+    }
+  }
+  if(s.kind==='meting'||s.kind==='auto'){
+    const j=await apiJson(s.base+'?server=netease&type=url&id='+id);
+    const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
+    if(u) return {url:u, exact:false};
+  }
+  return null;
+}
+/* 封面：问接口要一张正方形缩略图（不带 pic 时接口不会返回封面地址，所以单独请求） */
+async function srcCover(s,picId,size){
+  if(!picId) return null;
+  const sz=size||300;
+  try{
+    if(s.kind==='gd'||s.kind==='auto'){
+      const j=await apiJson(s.base+'?types=pic&source=netease&id='+encodeURIComponent(picId)+'&size='+sz);
+      if(j&&j.url) return j.url;
+    }
+    if(s.kind==='meting'||s.kind==='auto'){
+      const j=await apiJson(s.base+'?server=netease&type=pic&id='+encodeURIComponent(picId));
+      const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
+      if(u) return u;
+    }
+  }catch(e){}
+  return null;
+}
+async function srcLyric(s,id){
+  if(!id) return null;
+  if(s.kind==='gd'||s.kind==='auto'){
+    const j=await apiJson(s.base+'?types=lyric&source=netease&id='+id);
+    if(j&&j.lyric) return j.lyric;
+  }
+  if(s.kind==='meting'||s.kind==='auto'){
+    const j=await apiJson(s.base+'?server=netease&type=lyric&id='+id);
+    if(j&&j.lyric) return j.lyric;
+  }
+  return null;
+}
+/* 兼容旧调用名 */
+async function gdSearch(kw){ return srcSearch(curSrc(),kw); }
+async function gdPlay(id){ const r=await srcPlay(curSrc(),id,effQuality()); return r?r.url:null; }
+async function gdLyric(id){
+  const order=orderedSources();
+  for(let i=0;i<order.length;i++){ const l=await srcLyric(order[i],id); if(l) return l; }
+  return null;
+}
+
+/* ===== 音质选择 ===== */
+/* 音质档位 → 接口的 br 参数。128/192/320 是 MP3；740/999 才是 FLAC。
+   以前写成 lossless / exhigh（那是另一套 API 的叫法），接口不认、静默返回 FLAC，
+   于是「选 128 省流量」实际每首仍要下 40MB 以上。 */
+const QUALITY_MAP={ auto:'', '128':'128', '192':'192', '320':'320', sq:'999', hq:'740' };
+function netQuality(){ try{ const c=navigator.connection; if(c){ const et=(c.effectiveType||'').toLowerCase(); if(c.saveData) return '128'; if(/2g|3g/.test(et)) return '128'; if(et==='4g') return '320'; } }catch(e){} return '320'; }
+function effQuality(){ return (state.quality&&state.quality!=='auto')?state.quality:netQuality(); }
+async function gdPlayQ(id,q){ const r=await srcPlay(curSrc(),id,q); return r?r.url:null; }
+async function resolveOnlineUrl(tr, cancelled){
+  const id=tr&&tr.meta&&tr.meta.id; const want=effQuality(); const url0=(tr&&tr.url)||'';
+  if(!id) return {url:url0, hit:true};
+  const order=orderedSources();
+  for(let i=0;i<order.length;i++){
+    /* 用户已经切到别的歌：立刻收手，别再往后面的源发请求。
+       旧实现不管这个，连点五首就有五条链同时在试源，请求叠积把带宽和连接池吃光。 */
+    if(cancelled && cancelled()) return {url:url0, hit:true};
+    const s=order[i];
+    try{
+      const r=await srcPlay(s,id,want);
+      if(r&&r.url){
+        if(s.id!==curSrcId){ setCurSrc(s.id,true); toast('接口已自动切到 '+s.name); }
+        tr.url=r.url;
+        return {url:r.url, hit: r.exact || !(want&&want!=='auto')};
+      }
+    }catch(e){}
+  }
+  return {url:url0, hit:true};
+}
+
+async function searchAll(kw){
+  const order=orderedSources();
+  for(let i=0;i<order.length;i++){
+    const s=order[i];
+    let list=[];
+    try{ list=await srcSearch(s,kw); }catch(e){ list=[]; }
+    if(list&&list.length){
+      s.alive=true;
+      if(s.id!==curSrcId){ setCurSrc(s.id); toast('原接口无响应，已自动切到 '+s.name); }
+      return {list:list, src:s.name};
+    }
+    s.alive=false;
+  }
+  return null;
+}
+const FAIL_HTML='<div class="s-empty">所有接口都没返回结果（共试了 {n} 个）。<br>可能原因：接口地址变了、断网、或被浏览器跨域拦截。<br>解决办法：点右上「API源」→ 点「启用社区源」一键换上机器人自动维护的新接口；或把新地址贴进去 →「添加并探测」；也可以直接用本地音乐。</div>';
+async function doSearch(){
+  const kw=$('searchInput').value.trim();
+  if(!kw){ toast('请输入搜索关键词','warn'); return; }
+  srcDot('busy'); $('searchRes').innerHTML='<div class="s-empty">搜索中…（正在试 '+SOURCES.length+' 个接口）</div>';
+  const res=await searchAll(kw);
+  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); renderSrcState(); }
+  else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); renderSrcState(); }
+}
+$('btnAutoSrc').addEventListener('click',async ()=>{
+  const kw=$('searchInput').value.trim();
+  srcDot('busy');
+  if(!kw){ $('searchRes').innerHTML='<div class="s-empty">先输入关键词，再点自动换源搜索。</div>'; toast('请先输入搜索关键词','warn'); return; }
+  $('searchRes').innerHTML='<div class="s-empty">正在逐个探测 '+SOURCES.length+' 个接口…</div>';
+  SOURCES.forEach(function(s){ s.alive=undefined; });
+  const res=await searchAll(kw);
+  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); toast('已用接口 '+res.src+' 搜到 '+res.list.length+' 首'); }
+  else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); toast('所有接口都失效了，请到「API源」粘贴新地址','err'); }
+  renderSrcState();
+});
+/* ---- API源面板：粘贴多个地址 → 自动探测 → 记住可用的 ---- */
+async function probeSource(s){
+  /* 探测比正常搜索更严格地限时：一个死域名若按 9s 超时再走代理，会拖住整轮同步很久 */
+  let ok=false;
+  try{
+    const r=await Promise.race([
+      srcSearch(s,'周杰伦'),
+      new Promise(function(res){ setTimeout(function(){ res([]); }, 6500); })
+    ]);
+    ok=!!(r&&r.length);
+  }catch(e){ ok=false; }
+  s.alive=ok; renderSrcState(); return ok;
+}
+$('btnProbeApis').addEventListener('click',async function(){
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='探测中…';
+  toast('正在探测 '+SOURCES.length+' 个接口…');
+  let alive=0, first=null;
+  for(let i=0;i<SOURCES.length;i++){ const ok=await probeSource(SOURCES[i]); if(ok){ alive++; if(!first) first=SOURCES[i]; } }
+  btn.disabled=old; btn.textContent='探测全部接口';
+  if(first&&first.id!==curSrcId) setCurSrc(first.id);
+  renderSrcState();
+  toast(alive?('探测完成：'+alive+'/'+SOURCES.length+' 个可用，当前用 '+curSrc().name):('探测完成：'+SOURCES.length+' 个接口全部失效，请粘贴新地址'),'warn');
+});
+$('btnAddApis').addEventListener('click',async function(){
+  const ta=$('apiListImport'), base=$('apiBase');
+  const lines=String((ta&&ta.value)||'').split(/[\n\r,;]+/).concat([String((base&&base.value)||'')])
+    .map(function(x){ return x.trim(); }).filter(Boolean);
+  const added=[];
+  lines.forEach(function(u){ const s=pushCustom(u); if(s) added.push(s); });
+  if(!added.length){ toast('没有可添加的新地址：需以 http(s):// 开头，且不能与已有接口重复','warn'); return; }
+  saveCustom(); renderSrcState();
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='探测中…';
+  toast('已添加 '+added.length+' 个地址，正在探测…');
+  let alive=0, first=null;
+  for(let i=0;i<added.length;i++){ const ok=await probeSource(added[i]); if(ok){ alive++; if(!first) first=added[i]; } }
+  btn.disabled=old; btn.textContent='添加并探测';
+  if(first){ setCurSrc(first.id); toast('新增 '+added.length+' 个，其中 '+alive+' 个可用，已切到 '+first.name); }
+  else toast('新增 '+added.length+' 个地址都探测失败：确认地址完整、能公网访问','err');
+  if(ta) ta.value='';
+  saveCustom(); renderSrcState();
+});
+/* SECTION: 订阅清单（一个 JSON 地址 → 自动导入 + 探测 + 记住可用） */
+const SUB_KEY='winamp_api_sub_v1';
+const SUB_META_KEY='winamp_api_sub_meta_v1';   /* 订阅地址/上次同步时间/清单版本 */
+let subChecker=null;
+async function fetchText(url){
+  /* 订阅清单常放在 raw.githubusercontent.com（国内容易连不上）。
+     原来靠公共代理兜底，代理全失效后改为直连重试一次：调用方已备了 jsdelivr 镜像做备份地址。 */
+  for(let i=0;i<2;i++){
+    try{
+      const c=new AbortController(); const t=setTimeout(function(){ c.abort(); }, i?5000:8000);
+      const r=await fetch(url,{mode:'cors',signal:c.signal}); clearTimeout(t);
+      if(r.ok) return await r.text();
+    }catch(e){}
+    if(i===0) await new Promise(function(res){ setTimeout(res, 400); });
+  }
+  return null;
+}
+function parseSubList(txt){
+  const out=[], skipped=[];
+  const add=function(u,n){
+    u=String(u||'').trim(); if(!u) return;
+    if(!/^https?:\/\/[^\s]+$/i.test(u)){ skipped.push(u); return; }
+    if(/\.js(\?|#|$)/i.test(u)){ skipped.push(u); return; }        /* 插件脚本一律不加载 */
+    out.push({url:u.replace(/\/+$/,''), name:String(n||'').trim()});
+  };
+  let j=null; try{ j=JSON.parse(txt); }catch(e){}
+  const walk=function(x){
+    if(typeof x==='string') return add(x);
+    if(x&&typeof x==='object') return add(x.url||x.base||x.api||x.src, x.name||x.title);
+  };
+  if(j){
+    if(Array.isArray(j)) j.forEach(walk);
+    else ['sources','urls','apis','list','plugins','items'].some(function(k){
+      if(Array.isArray(j[k])&&j[k].length){ j[k].forEach(walk); return true; }
+      return false;
+    });
+  } else {
+    String(txt).split(/[\n\r,;]+/).forEach(function(u){ add(u); });
+  }
+  const seen={}; const uniq=out.filter(function(o){ if(seen[o.url]) return false; seen[o.url]=1; return true; });
+  return {list:uniq, skipped:skipped};
+}
+/* 按订阅清单同步：清单里有的保留/新增，清单里没有的旧订阅源删除（手动粘的不动） */
+async function syncFromList(list, opts){
+  opts=opts||{};
+  const want={}; list.forEach(function(it){ want[it.url]=it; });
+  const removed=[];
+  SOURCES=SOURCES.filter(function(s){
+    if(s.origin==='sub' && !want[s.base]){ removed.push(s); return false; }
+    return true;
+  });
+  const added=[];
+  list.forEach(function(it){
+    const s=pushCustom(it.url,'sub');
+    if(s){ if(it.name) s.name=it.name.slice(0,20); added.push(s); }
+    else { const ex=SOURCES.filter(function(x){ return x.base===it.url; })[0]; if(ex&&ex.origin!=='builtin') ex.origin='sub'; }
+  });
+  saveCustom();
+  if(!srcById(curSrcId)) curSrcId=SOURCES[0].id;
+  renderSrcState();
+  /* 只探测新增的；全部失效/首次同步时才全量探测 */
+  let targets = added.slice();
+  if(!targets.length && opts.probeAll) targets = SOURCES.slice();
+  let alive=0, first=null;
+  for(let i=0;i<targets.length;i++){
+    const ok=await probeSource(targets[i]);
+    if(ok){ alive++; if(!first) first=targets[i]; }
+  }
+  if(first) setCurSrc(first.id);
+  else if(!curSrc() || !SOURCES.some(function(s){ return s.id===curSrcId&&s.alive!==false; })){
+    const anyAlive=SOURCES.filter(function(s){ return s.alive===true; })[0];
+    if(anyAlive) setCurSrc(anyAlive.id);
+  }
+  renderSrcState();
+  return {added:added.length, removed:removed.length, alive:alive, targets:targets.length, first:first};
+}
+/* 社区源：清单托管在 GitHub 仓库（Actions 机器人每 6 小时巡检），jsDelivr CDN 国内可达 */
+const COMMUNITY_FEEDS=[
+  'https://cdn.jsdelivr.net/gh/asirshop/winamper-player@main/sources.json',
+  'https://raw.githubusercontent.com/asirshop/winamper-player/main/sources.json'
+];
+$('btnCommunitySrc').addEventListener('click',async function(){
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='启用中…';
+  let txt=null, used='';
+  for(const u of COMMUNITY_FEEDS){
+    txt=await fetchText(u);
+    if(txt!=null){ used=u; break; }
+  }
+  btn.disabled=old; btn.textContent='启用社区源';
+  if(txt==null){ toast('社区源暂时拉不到（网络原因），稍后再试','err'); return; }
+  try{ localStorage.setItem(SUB_KEY,used); }catch(e){}
+  if($('apiSubUrl')) $('apiSubUrl').value=used;
+  const parsed=parseSubList(txt);
+  if(!parsed.list.length){ toast('社区源清单是空的','warn'); return; }
+  const r=await syncFromList(parsed.list,{probeAll:true});
+  const sum=readSubMeta(txt);
+  try{ localStorage.setItem(SUB_META_KEY, JSON.stringify({url:used, at:Date.now(), ver:sum.ver, count:parsed.list.length})); }catch(e){}
+  renderSubMeta(); renderSrcState();
+  toast('社区源已启用：导入 '+r.added+' 个接口（机器人自动巡检，死源会自动剔除）','ok');
+});
+
+$('btnPullSub').addEventListener('click',async function(){
+  const inp=$('apiSubUrl'), url=String(inp.value||'').trim();
+  if(!/^https?:\/\//i.test(url)){ toast('先填一个订阅清单地址（http(s):// 开头的 .json 直链）','warn'); return; }
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='拉取中…';
+  try{ localStorage.setItem(SUB_KEY,url); }catch(e){}
+  const txt=await fetchText(url);
+  if(txt==null){ btn.disabled=old; btn.textContent='拉取订阅'; toast('订阅地址拉不下来：打不开、需要登录或被跨域拦截（换成可公开访问的直链再试）','err'); return; }
+  const parsed=parseSubList(txt);
+  if(!parsed.list.length){
+    btn.disabled=old; btn.textContent='拉取订阅';
+    toast(parsed.skipped.length?('清单里没有可直接调用的接口地址，已跳过 '+parsed.skipped.length+' 个（.js 插件脚本不会被加载）'):'清单是空的，或格式不认识（支持数组、sources/urls/apis 字段、或每行一个地址）','warn');
+    return;
+  }
+  const r=await syncFromList(parsed.list,{probeAll:true});
+  const sum=readSubMeta(txt);
+  try{ localStorage.setItem(SUB_META_KEY, JSON.stringify({url:url, at:Date.now(), ver:sum.ver, count:parsed.list.length})); }catch(e){}
+  btn.disabled=old; btn.textContent='拉取订阅';
+  renderSubMeta();
+  const extra=parsed.skipped.length?('，跳过 '+parsed.skipped.length+' 个非接口地址'):'';
+  const del=r.removed?('，清理旧源 '+r.removed+' 个'):'';
+  if(r.added) toast('订阅同步完成：新增 '+r.added+' 个、可用 '+r.alive+'/'+r.targets+del+extra+(r.first?('，已切到 '+r.first.name):''));
+  else toast('订阅已是最新：'+parsed.list.length+' 个地址都在本地清单里'+del+extra);
+});
+/* 从清单里读出可选的版本/更新日期，用于「有没有新版本」判断 */
+function readSubMeta(txt){
+  try{
+    const j=JSON.parse(txt);
+    if(j&&typeof j==='object'){
+      const v=j.version!=null?j.version:(j.ver!=null?j.ver:(j.updatedAt||j.updated||j.date));
+      if(v!=null) return {ver:String(v)};
+    }
+  }catch(e){}
+  /* 非 JSON（每行一个地址）时，用地址集合当指纹 */
+  let h=0; const t=String(txt);
+  for(let i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; }
+  return {ver:'h'+(h>>>0)};
+}
+$('btnExportSub').addEventListener('click',function(){
+  const data={
+    desc:'WINAMPER 金玉版 · 音乐接口订阅清单。把本文件放到任意可公开访问的地址，在播放器「API源」面板填入该地址后点「拉取订阅」即可自动导入并探测。',
+    updatedAt:new Date().toISOString().slice(0,10),
+    sources:SOURCES.map(function(s){
+      const o={name:s.name, url:s.base};
+      if(s.kind&&s.kind!=='auto') o.kind=s.kind;
+      if(!s.custom) o.builtin=true;
+      if(s.alive!==undefined) o.alive=!!s.alive;
+      return o;
+    })
+  };
+  download(URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),'音乐接口清单.json');
+  toast('已导出清单：把这个 .json 放到网盘直链 / 仓库 / 你自己的站点，就是订阅源');
+});
+/* ---- 订阅状态显示：上次同步时间 + 版本 + 手动「检查更新」 ---- */
+function readSubMetaLocal(){
+  try{ const raw=localStorage.getItem(SUB_META_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function renderSubMeta(status){
+  let el=$('subMeta');
+  if(!el){
+    el=document.createElement('span');
+    el.id='subMeta';
+    el.style.cssText='flex:1 1 100%;font-size:10px;line-height:1.5;color:var(--txt-dim)';
+    const sub=$('apiSubUrl');
+    if(sub&&sub.parentNode) sub.parentNode.insertBefore(el, sub.nextSibling.nextSibling||null);
+  }
+  if(!el) return;
+  const m=readSubMetaLocal();
+  if(!m){ el.textContent='订阅：未设置（填地址后可自动检查更新）'; return; }
+  const d=new Date(m.at||Date.now());
+  const pad=function(n){ return n<10?'0'+n:''+n; };
+  const when=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  let t='订阅：上次同步 '+when+(m.ver?('｜版本 '+m.ver):'')+(m.count?('｜共 '+m.count+' 个地址'):'');
+  if(status==='checking') t='订阅：正在检查更新…';
+  if(status==='new') t+='　⚑ 发现新版本，已自动应用';
+  if(status==='same') t+='　（已是最新）';
+  if(status==='fail') t+='　（检查失败，稍后再试）';
+  el.textContent=t;
+}
+/* 静默检查：启动时若存在订阅地址、且距上次同步超过间隔，就拉一次比对版本；
+   有变化才自动应用（只探测新增的），没有变化绝不动本地清单。 */
+async function checkSubUpdate(opts){
+  opts=opts||{};
+  const silent=opts.silent!==false;
+  let url='';
+  try{ url=localStorage.getItem(SUB_KEY)||''; }catch(e){}
+  if(!url) return;
+  const meta=readSubMetaLocal();
+  const IV=6*60*60*1000;   /* 6 小时内不重复检查，避免每次开机都请求 */
+  if(silent && meta && meta.at && (Date.now()-meta.at)<IV) return;
+  if(!silent) renderSubMeta('checking');
+  const txt=await fetchText(url);
+  if(txt==null){ if(!silent) renderSubMeta('fail'); return; }
+  const parsed=parseSubList(txt);
+  if(!parsed.list.length){ if(!silent) renderSubMeta('fail'); return; }
+  const sum=readSubMeta(txt);
+  const same = meta && meta.ver && sum.ver && meta.ver===sum.ver;
+  if(same){ if(!silent) renderSubMeta('same'); return; }
+  const r=await syncFromList(parsed.list,{probeAll:!meta});
+  try{ localStorage.setItem(SUB_META_KEY, JSON.stringify({url:url, at:Date.now(), ver:sum.ver, count:parsed.list.length})); }catch(e){}
+  renderSubMeta('new');
+  if(!silent || r.added || r.removed){
+    toast('接口订阅已更新：'+(r.added?('新增 '+r.added+' 个'):'无新增')+(r.removed?('、清理 '+r.removed+' 个'):'')+(r.first?('，当前用 '+r.first.name):''),'ok');
+  }
+}
+$('btnCheckSub').addEventListener('click',async function(){
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='检查中…';
+  try{ await checkSubUpdate({silent:false}); }
+  finally{ btn.disabled=old; btn.textContent='检查更新'; }
+});
+$('btnClearApis').addEventListener('click',function(){
+  const n=SOURCES.filter(function(s){ return s.custom; }).length;
+  if(!n){ toast('没有自定义接口','warn'); return; }
+  SOURCES=SOURCES.filter(function(s){ return !s.custom; });
+  if(!srcById(curSrcId)) curSrcId=SOURCES[0].id;
+  saveCustom(); renderSrcState();
+  /* 一并清掉订阅，否则下次开机又会自动把它们拉回来 */
+  const hadSub=!!(()=>{ try{ return localStorage.getItem(SUB_KEY); }catch(e){ return null; } })();
+  if(hadSub){
+    try{ localStorage.removeItem(SUB_KEY); localStorage.removeItem(SUB_META_KEY); }catch(e){}
+    if($('apiSubUrl')) $('apiSubUrl').value='';
+    renderSubMeta();
+  }
+  toast('已移除 '+n+' 个自定义接口'+(hadSub?'，并取消订阅自动更新':''));
+});
+
+function renderSearch(list){
+  const box=$('searchRes'); box._list=list;
+  box.innerHTML=list.map((t,i)=>'<div class="s-item" data-i="'+i+'"><span class="s-no">'+(i+1)+'</span><span class="s-name"><div class="n">'+esc(t.name)+'</div><div class="a">'+esc(t.art)+'</div></span><span class="s-len">'+esc(t.time||'')+'</span><span class="s-badge">'+esc(t.srcLabel||'在线')+'</span></div>').join('');
+}
+$('searchRes').addEventListener('click',async e=>{
+  const item=e.target.closest('.s-item'); if(!item) return;
+  const list=$('searchRes')._list||[]; const t=list[+item.dataset.i]; if(!t) return;
+  item.classList.add('playing');
+  let url=t.url;
+  if(!url&&t.meta&&t.meta.id){ toast('获取播放链接…'); url=await gdPlay(t.meta.id); }
+  if(!url){ toast('未取到播放链接（可能已失效）','warn'); item.classList.remove('playing'); return; }
+  const pl=currentPl();
+  pl.tracks.push({name:t.name,art:t.art,time:t.time||'',kind:'online',url:url,meta:t.meta||null,from:t.from||'在线'});
+  savePrefs(); renderPl(); loadTrack(pl.tracks.length-1);
+  document.querySelectorAll('.s-item').forEach(x=>x.classList.remove('playing'));
+  toast('已加入并播放：'+t.name);
+});
+
+/* 在线匹配歌词（弹窗下拉选择） */
+$('btnLrcOnline').addEventListener('click',openLyricPick);
+$('btnLrcOnline2').addEventListener('click',openLyricPick);
+$('btnCloseLyric').addEventListener('click',()=>$('lyricMask').classList.remove('show'));
+$('lyricMask').addEventListener('click',e=>{ if(e.target===$('lyricMask')) $('lyricMask').classList.remove('show'); });
+/* SECTION: 歌词匹配（关键词可手动修改）
+   默认用歌名（自动去掉「(Live)」「【…】」这类尾巴）去搜；搜不到就在弹窗里自己改关键词重搜：
+   改词后点「搜索歌词」或按回车都行，「用回歌名」一键还原。搜索走接口候选池，失效会自动换源。 */
+let lrcDefaultKw='', lrcSearching=false;
+function lrcKwOf(tr){
+  const raw=String((tr&&tr.name)||'').replace(/[（(【\[].*$/,'').trim();
+  return raw||String((tr&&tr.name)||'');
+}
+async function openLyricPick(){
+  if(state.track<0){ toast('请先播放一首歌','warn'); return; }
+  const tr=currentPl().tracks[state.track];
+  lrcDefaultKw=lrcKwOf(tr);
+  const inp=$('lrcKw'); if(inp) inp.value=lrcDefaultKw;
+  $('lyricMask').classList.add('show');
+  await lrcDoSearch(lrcDefaultKw, tr);
+}
+async function lrcDoSearch(kw, tr){
+  if(lrcSearching) return;
+  const tip=$('lyricPickTip'), list=$('lyricPickList'), btn=$('lrcSearch');
+  if(!tr) tr=(state.track>=0?currentPl().tracks[state.track]:null);
+  const inp=$('lrcKw');
+  kw=String(kw==null?((inp&&inp.value)||''):kw).trim();
+  if(!kw){ toast('先输入要搜的歌名或歌手','warn'); return; }
+  if(inp&&inp.value!==kw) inp.value=kw;
+  lrcSearching=true; if(btn) btn.disabled=true;
+  tip.textContent='正在搜索「'+kw+'」的歌词…';
+  list.innerHTML='<div class="lyric-pick-row" style="cursor:default">加载中…</div>';
+  const candidates=[];
+  if(tr&&tr.meta&&tr.meta.lyricId&&kw===lrcKwOf(tr)) candidates.push({name:tr.name,art:tr.art||'',id:tr.meta.lyricId,mark:'当前歌曲'});
+  let res=null;
+  try{ res=await searchAll(kw); }catch(e){ res=null; }
+  if(res&&res.list) res.list.forEach(function(g){ if(g.meta&&g.meta.lyricId) candidates.push({name:g.name,art:g.art,id:g.meta.lyricId}); });
+  const seen=new Set();
+  const uniq=candidates.filter(function(c){ if(seen.has(c.id)) return false; seen.add(c.id); return true; });
+  lrcSearching=false; if(btn) btn.disabled=false;
+  if(!uniq.length){
+    tip.textContent='没搜到「'+kw+'」的候选歌词。试试：去掉 (Live)/翻唱 等后缀只留歌名，或写成「歌名 歌手」，改完再点搜索。';
+    list.innerHTML='<div class="lyric-pick-row" style="cursor:default">无结果 —— 改个关键词再搜，或用「打开 .lrc 歌词文件」</div>';
+    list._cand=[];
+    if(inp){ try{ inp.focus(); inp.select(); }catch(e){} }
+    return;
+  }
+  tip.textContent='「'+kw+'」共 '+uniq.length+' 个候选，点击选择：';
+  list.innerHTML=uniq.map(function(c,i){
+    return '<div class="lyric-pick-row" data-i="'+i+'"><span class="s-no">'+(i+1)+'</span><span class="lp-name">'+esc(c.name)+'</span><span class="lp-art">'+esc(c.art)+'</span>'+(c.mark?'<span class="s-badge">'+c.mark+'</span>':'')+'</div>';
+  }).join('');
+  list._cand=uniq;
+}
+$('lrcSearch').addEventListener('click',function(){ lrcDoSearch($('lrcKw').value); });
+$('lrcKw').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lrcDoSearch(this.value); } });
+$('lrcKwReset').addEventListener('click',function(){
+  if(!lrcDefaultKw){ const tr=state.track>=0?currentPl().tracks[state.track]:null; lrcDefaultKw=lrcKwOf(tr); }
+  $('lrcKw').value=lrcDefaultKw; lrcDoSearch(lrcDefaultKw);
+});
+$('lyricPickList').addEventListener('click',async e=>{
+  const row=e.target.closest('.lyric-pick-row'); if(!row) return;
+  const cand=($('lyricPickList')._cand||[])[+row.dataset.i]; if(!cand) return;
+  const tr=currentPl().tracks[state.track]; if(!tr) return;
+  toast('正在加载歌词…');
+  const lrcText=await gdLyric(cand.id);
+  if(!lrcText||!lrcText.trim()){ toast('该候选无歌词','warn'); return; }
+  tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText);
+  $('lyricMask').classList.remove('show');
+  toast('歌词已匹配：'+cand.name);
+});
+

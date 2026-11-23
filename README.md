@@ -3,9 +3,9 @@
 <p align="center"><img src=".github/social-preview.png" alt="WINAMPER Gold — lightweight single-file music player" width="720"></p>
 
 **A lightweight, single-file music player for the web and Android.**
-Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages — in a 3.7 MB APK or one 330 KB HTML file.
+Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages — in a 3.9 MB APK or a single 470 KB HTML file.
 
-[中文说明](#中文说明) · [繁體中文](#繁體中文說明) · **English**
+[**下载官网 / 宣传页**](https://siwey.gitee.io/winamper-player/home.html) · [中文说明](#中文说明) · [繁體中文](#繁體中文說明) · **English**
 
 ---
 
@@ -13,19 +13,26 @@ Local playback + online search, 10-band EQ, 5 spectrum visualizers, 3 languages 
 
 | | |
 |---|---|
-| **One file, no install** | The whole player is a single `index.html` (~330 KB). Open it in any browser — no server, no build step, no dependencies. |
-| **Tiny Android app** | 3.7 MB APK, `minSdk 22` (Android 5.1+). Runs on old phones, car head units, TV boxes and tablets. |
+| **One file, no install** | The whole player is a single `index.html` (~470 KB). Open it in any browser — no server, no build step, no dependencies. |
+| **Tiny Android app** | 3.9 MB APK, `minSdk 22` (Android 5.1+). Runs on old phones, car head units, TV boxes and tablets. |
 | **Local + online** | Play local MP3 / FLAC / WAV / M4A / OGG with embedded cover art and lyrics, or search public music APIs. |
 | **10-band equalizer** | Professional EQ with a live frequency-response curve, preamp with auto headroom, and 13 presets. |
 | **5 spectrum modes** | Neon / Aurora / Ring / Flame / Stardust — GPU-cheap rendering that stays smooth even on low-end devices. |
 | **Truly international** | Simplified Chinese, Traditional Chinese and English, fully translated. No account, no tracking, no ads. |
 | **Private by design** | All data (users, playlists, settings) stays on your device. Nothing is uploaded. |
 
+<p align="center">
+  <img src="assets/spec-neon.png" width="31%" alt="Neon spectrum">
+  <img src="assets/spec-silk.png" width="31%" alt="Aurora spectrum">
+  <img src="assets/spec-star.png" width="31%" alt="Stardust spectrum">
+</p>
+<p align="center"><sub>The five visualizers are driven by real analysed audio — Neon · Aurora · Stardust shown above</sub></p>
+
 ## Use it in your browser (no install)
 
-Open the hosted page and start playing immediately — nothing to download:
+Open the hosted page (or double-click the downloaded `index.html`) and start playing immediately:
 
-**https://asirshop.github.io/winamper-player/**
+**https://siwey.gitee.io/winamper-player/**
 
 Works on Windows, macOS, Linux, Android, iOS/iPadOS, and most smart-TV / car browsers.
 
@@ -33,7 +40,7 @@ Works on Windows, macOS, Linux, Android, iOS/iPadOS, and most smart-TV / car bro
 
 ## Download the Android APK
 
-Grab the latest build from the [Releases](https://github.com/asirshop/winamper-player/releases) page.
+Grab the latest build from the [Releases](https://gitee.com/siwey/winamper-player/releases) page, or download `WINAMPER-金玉版-v1.9.14-debug.apk` directly from the repository.
 
 - Requires Android 5.1 (API 22) or newer
 - Allow "install from unknown sources" when prompted
@@ -51,6 +58,7 @@ Grab the latest build from the [Releases](https://github.com/asirshop/winamper-p
 ## Building the Android app
 
 ```bash
+python3 tools/build.py          # rebuild www/index.html from src/
 npm install
 npx cap sync android
 cd android && ./gradlew assembleDebug
@@ -61,9 +69,14 @@ The APK is produced at `android/app/build/outputs/apk/debug/app-debug.apk`.
 ## Project layout
 
 ```
-index.html               # The entire player (single file)
-capacitor.config.json    # Capacitor configuration
-package.json             # Build scripts
+index.html               # The entire player (single file, built from src/)
+src/                     # Modular source (CSS + JS, merged by tools/build.py)
+www/index.html           # Build output — identical to root index.html
+android/                 # Capacitor Android project (native plugins for playback/service)
+tools/                   # Build and verification scripts
+assets/                  # Screenshots used in this README
+docs/home.html           # Promo / download landing page
+charts.json              # Bundled music-chart snapshot
 ```
 
 ## Third-party services
@@ -94,10 +107,11 @@ Music, lyrics and cover art retrieved from third-party sources remain the proper
 
 **单文件、免安装的轻量音乐播放器**，网页版与安卓版共用同一份代码。
 
-### 两种用法
+### 三种用法
 
-- **网页版（免安装）**：浏览器打开 <https://asirshop.github.io/winamper-player/> 即可使用，电脑、手机、平板、电视、车机浏览器都能跑。
-- **安卓版**：到 [Releases](https://github.com/asirshop/winamper-player/releases) 下载 APK，3.7 MB，支持 Android 5.1 及以上。
+- **官网主页**：<https://siwey.gitee.io/winamper-player/home.html> —— 功能展示、五种频谱实拍与全部下载入口。
+- **网页版（免安装）**：浏览器打开 <https://siwey.gitee.io/winamper-player/> 即可使用，电脑、手机、平板、电视、车机浏览器都能跑。
+- **安卓版**：到 [Releases](https://gitee.com/siwey/winamper-player/releases) 下载 APK，3.9 MB，支持 Android 5.1 及以上；也可直接下载仓库中的 `WINAMPER-金玉版-v1.9.14-debug.apk`。
 
 ### 主要功能
 
@@ -118,7 +132,15 @@ Music, lyrics and cover art retrieved from third-party sources remain the proper
 
 **單檔案、免安裝的輕量音樂播放器**，網頁版與安卓版共用同一份程式碼。
 
-- **網頁版**：以瀏覽器開啟 <https://asirshop.github.io/winamper-player/> 即可使用。
-- **安卓版**：於 [Releases](https://github.com/asirshop/winamper-player/releases) 下載 APK，支援 Android 5.1 以上。
+- **網頁版**：以瀏覽器開啟 <https://siwey.gitee.io/winamper-player/> 即可使用。
+- **安卓版**：於 [Releases](https://gitee.com/siwey/winamper-player/releases) 下載 APK，支援 Android 5.1 以上。
 
 支援本機播放 MP3 / FLAC / WAV / M4A / OGG、線上搜尋與歌詞比對、10 段等化器、5 種頻譜、多使用者歌單，以及簡繁英三語介面。所有資料僅儲存於本機，不須註冊、無廣告。
+
+---
+
+## 源码说明 / Source notes
+
+- 网页版单文件由 `src/` 下的模块化源码经 `python3 tools/build.py` 拼合而成，产物与 `index.html` 逐字节一致。
+- 安卓版使用 Capacitor，原生层包含音乐后台服务、蓝牙控制权、本地 HTTP 与更新检查插件。签名密钥未随源码发布，请自行生成。
+- 榜单数据 `charts.json` 为快照，应用内支持自定义接口与订阅源。

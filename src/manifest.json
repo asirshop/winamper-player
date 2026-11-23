@@ -1,0 +1,31 @@
+{
+  "note": "构建顺序即数组顺序；新增模块请同时在 src/index.html 里放 @include 占位",
+  "css": [
+    "css/01-base.css",
+    "css/02-layout.css",
+    "css/03-player.css",
+    "css/04-panels.css",
+    "css/05-modals.css",
+    "css/06-responsive.css"
+  ],
+  "js": [
+    "js/00-native-bridge.js",
+    "js/01-core.js",
+    "js/02-state.js",
+    "js/03-audio.js",
+    "js/04-cache.js",
+    "js/05-playback.js",
+    "js/06-online.js",
+    "js/06a-watch.js",
+    "js/07-lyrics.js",
+    "js/08-playlist-ui.js",
+    "js/09-user.js",
+    "js/10-update.js",
+    "js/11-profile.js",
+    "js/12-search.js",
+    "js/13-responsive.js",
+    "js/14-init.js",
+    "js/15-chart.js",
+    "js/16-i18n.js"
+  ]
+}

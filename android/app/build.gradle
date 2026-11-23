@@ -1,0 +1,77 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace "com.siwey.winamper"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        // 边到边全屏开关（见 gradle.properties 的 winamper.edgeToEdge）
+        buildConfigField "boolean", "EDGE_TO_EDGE", "${project.hasProperty('winamper.edgeToEdge') ? project.property('winamper.edgeToEdge') : 'true'}"
+
+        applicationId "com.siwey.winamper"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 105
+        versionName "1.9.14"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    /* 固定签名（v1.8.7 起）
+       目的：保证「覆盖安装」永远可行，从而让应用数据目录（含已缓存的歌曲）自动保留。
+       Android 只在「签名一致」时才允许覆盖安装；签名一变就必须先卸载，缓存随数据目录一起被系统删除。
+       这份 keystore 就是历史版本一直在用的那把密钥（SHA-1 1E:70:7D:09:F5:59:E7:28:12:2E:0F:E7:88:56:4A:62:FA:96:9E:B2），
+       所以换用显式签名后，老用户仍能直接覆盖升级，不需要卸载。 */
+    signingConfigs {
+        fixed {
+            storeFile file("../winamper-fixed.jks")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    // MainActivity 里用到了 BuildConfig.EDGE_TO_EDGE（横屏全屏策略开关），需要开启 buildConfig 生成
+    buildFeatures { buildConfig true }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.media:media:1.7.0"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

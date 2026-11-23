@@ -1,0 +1,391 @@
+/* ============ 歌单视图切换（歌单 / 收藏 / 最近播放） ============ */
+.pl-viewtabs{ display:flex; gap:4px; padding:6px 10px 5px; border-bottom:1px solid rgba(255,255,255,.07); }
+.pl-viewtabs button{ flex:1 1 0; font-family:inherit; font-size:11px; color:var(--txt-dim); background:transparent;
+  border:1px solid transparent; border-radius:4px; padding:4px 6px; cursor:pointer; white-space:nowrap; }
+.pl-viewtabs button:hover{ background:var(--accent-soft); color:var(--txt); }
+.pl-viewtabs button.on{ color:var(--accent-hi); border-color:var(--accent-lo); background:var(--accent-soft); font-weight:700; }
+.pl-viewtabs .vt-n{ font-family:Consolas,monospace; font-size:10px; opacity:.75; }
+.pl-row .fav-btn{ flex:0 0 auto; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; border:none; padding:0; cursor:pointer; color:var(--play-dim); visibility:hidden; }
+.pl-row .fav-btn svg{ width:14px; height:14px; }
+.pl-row .fav-btn.on{ color:#ff6b81; visibility:visible; }
+.pl-row:hover .fav-btn, .pl-row.cur .fav-btn{ visibility:visible; }
+.pl-empty-sm{ font-size:12px; color:var(--play-dim); text-align:center; padding:26px 14px; line-height:1.9; }
+.tb-brand{ display:flex; align-items:center; gap:8px; width:100%; }
+.tb-brand .tb-spacer{ flex:1 1 auto; min-width:0; }
+.top-nav{ display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; }
+.top-nav .lang-sel{ font-family:inherit; font-size:11px; font-weight:600; color:var(--txt);
+  background:var(--btn-bg); border:1px solid var(--chrome-edge); border-radius:3px;
+  padding:2px 18px 2px 6px; height:23px; cursor:pointer; outline:none; line-height:1.2;
+  -webkit-appearance:none; -moz-appearance:none; appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--txt-dim) 50%),
+                   linear-gradient(135deg,var(--txt-dim) 50%,transparent 50%);
+  background-position:calc(100% - 11px) 9px, calc(100% - 6px) 9px;
+  background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+  box-shadow:inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; }
+.top-nav .lang-sel:hover{ filter:brightness(1.12); }
+.top-nav .lang-sel option{ background:var(--chrome-lo); color:var(--txt); }
+.tb-user{ display:flex; justify-content:flex-start; }
+.tb-user .user-btn{ justify-content:flex-start; }   /* 恢复原宽度，靠左对齐 */
+.titlebar .actions{ flex:1 1 100%; display:flex; gap:6px; flex-wrap:nowrap; align-items:center; justify-content:flex-start; }
+.titlebar .actions .skin-box{ display:inline-flex; gap:4px; flex:0 0 auto; }
+/* 皮肤下拉框加宽（比原宽度 +2.5mm ≈ 9.5px） */
+.titlebar .skin-box select{ width:118px; min-width:118px; }
+/* 退出键加宽（原约 65px → 130px，点按更容易） */
+.titlebar .actions #btnExitApp{ min-width:130px; justify-content:center; }
+@media (max-width: 560px){
+  .titlebar .actions #btnExitApp{ min-width:110px; }
+}
+/* 手机窄屏：四键靠左排列、宽度按内容自适应，不再均分铺满 */
+@media (max-width: 560px){
+  .titlebar .actions > button,
+  .titlebar .actions > .skin-box{ flex:0 0 auto; min-width:0; }
+  .titlebar .skin-box select{ width:92px; min-width:92px; }
+}
+.top-nav button{ font:inherit; font-size:11px; padding:2px 7px; border-radius:3px; cursor:pointer;
+  color:var(--txt-dim); background:var(--btn-bg); border:1px solid var(--chrome-edge);
+  box-shadow:inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; transition:filter .12s ease, color .12s ease;
+  line-height:1.6; white-space:nowrap; }
+.top-nav button:hover{ filter:brightness(1.12); color:var(--txt); }
+.top-nav button:active{ filter:brightness(.88); box-shadow:inset 0 2px 4px rgba(0,0,0,.4); }
+.titlebar .actions .user-btn{ box-shadow:inset 0 1px 0 var(--bevel-hi), 0 0 0 1px rgba(255,210,74,.18), 0 0 10px rgba(255,210,74,.12); }
+.titlebar .actions .user-btn:hover{ box-shadow:inset 0 1px 0 var(--bevel-hi), 0 0 0 1px rgba(255,210,74,.4), 0 0 16px rgba(255,210,74,.24); }
+/* ===== 手机窄屏：三排更紧凑 ===== */
+@media (max-width: 560px){
+  .titlebar{ gap:6px; padding:8px 10px 9px; }
+  .logo{ font-size:13px; letter-spacing:.5px; }
+  .logo-badge{ font-size:9px; padding:2px 5px; }
+  .tb-brand{ gap:6px; }
+  .top-nav{ gap:4px; }
+  .top-nav button{ font-size:10px; padding:2px 5px; }
+  .top-nav .lang-sel{ width:78px; font-size:10px; padding-left:4px; } /* 加宽：右侧文字不再被箭头压住 */
+  .titlebar .actions button{ font-size:11px; padding:7px 2px; gap:0; white-space:nowrap; justify-content:center; }
+  .titlebar .actions button .ic{ display:none; }        /* 收图标换横向空间 */
+  .titlebar .skin-box .skin-label{ display:none; }
+  .titlebar .skin-box select{ font-size:11px; }
+  .tb-user .user-btn{ font-size:11px; padding:6px; }
+}
+.help-steps{ list-style:none; margin:0 0 12px; padding:0; counter-reset:st; }
+.help-steps li{ position:relative; padding:6px 0 6px 30px; border-bottom:1px solid rgba(255,255,255,.08); line-height:1.6; font-size:12px; }
+.help-steps li::before{ counter-increment:st; content:counter(st); position:absolute; left:0; top:7px; width:20px; height:20px; border-radius:50%; background:var(--accent-lo); color:#fff; font-size:11px; text-align:center; line-height:20px; }
+.help-faq{ margin:0; padding:0; list-style:none; }
+.help-faq dt{ font-weight:700; margin-top:8px; font-size:12px; color:var(--accent-hi); }
+.help-faq dd{ margin:2px 0 0; font-size:12px; line-height:1.6; color:var(--txt-dim); }
+
+/* ============ 非全屏安全区（全屏时自动收回） ============ */
+:root:fullscreen body { padding-top: 14px; }
+
+/* ============ 主面板：磨砂玻璃描边 ============ */
+.winamp { border-color: rgba(255,255,255,.10);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 var(--bevel-hi),
+    inset 0 0 0 1px rgba(255,255,255,.06), 0 0 0 1px rgba(255,255,255,.07),
+    0 0 22px rgba(255,210,74,.06); }
+
+/* ============ 弹窗：位置与滚动安全 ============ */
+.modal-mask { padding: 56px 16px; }
+.modal { max-height: calc(100vh - 72px); overflow-y: auto; }
+
+/* ============ 头像裁剪弹窗（毛玻璃 + 圆形按钮） ============ */
+.crop-mask { background: rgba(0,0,0,.6); }
+.crop-modal { max-width: 380px; background: rgba(30,30,30,.92);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 26px 70px rgba(0,0,0,.66), inset 0 0 0 1px rgba(255,255,255,.05); }
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .crop-modal { background: #1b1b1b; } }
+.modal-mask.crop-mask.show .crop-modal { animation: cropPop .2s ease-out; }
+@keyframes cropPop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+.crop-body { align-items: center; gap: 10px; }
+.crop-stage { position: relative; width: 260px; height: 260px; max-width: 76vw; max-height: 76vw;
+  border-radius: 50%; overflow: hidden; background: #0b0d12; cursor: grab; touch-action: none;
+  border: 2px solid rgba(255,215,107,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 0 18px rgba(255,210,74,.12);
+  user-select: none; -webkit-user-select: none; }
+.crop-stage.dragging { cursor: grabbing; }
+.crop-stage img { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none;
+  max-width: none; display: block; -webkit-user-drag: none; }
+.crop-guide { position: absolute; inset: 0; pointer-events: none; }
+.crop-guide { background-image: linear-gradient(rgba(255,255,255,.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px);
+  background-size: 33.33% 33.33%; background-position: -1px -1px; background-repeat: repeat; }
+.crop-guide .crop-dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: rgba(255,215,107,.85); box-shadow: 0 0 6px rgba(255,215,107,.7); }
+.crop-tip { font-size: 11px; color: var(--txt-dim); line-height: 1.6; text-align: center; }
+.crop-btns { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.crop-ok, .crop-cancel { display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 50%; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+.crop-ok { width: 56px; height: 56px; color: #241a02;
+  background: radial-gradient(circle at 34% 28%, #fff7d2, #ffd24a 46%, #d9a419 78%, #a87a10);
+  border: 1px solid #8a6410; box-shadow: 0 4px 12px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.65), 0 0 12px rgba(255,210,74,.3); }
+.crop-ok:hover { transform: scale(1.08); box-shadow: 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.7), 0 0 22px rgba(255,210,74,.5); }
+.crop-ok:active { transform: scale(.93); box-shadow: inset 0 3px 7px rgba(0,0,0,.45); }
+.crop-cancel { width: 44px; height: 44px; color: #ffd9d9; background: var(--btn-bg);
+  border: 1px solid var(--chrome-edge); box-shadow: inset 0 1px 0 var(--bevel-hi), 0 3px 8px rgba(0,0,0,.4); }
+.crop-cancel:hover { transform: scale(1.06); filter: brightness(1.12); box-shadow: 0 0 14px rgba(255,120,120,.32), inset 0 1px 0 var(--bevel-hi); }
+.crop-cancel:active { transform: scale(.93); box-shadow: inset 0 3px 7px rgba(0,0,0,.5); }
+.crop-zoom { display: flex; align-items: center; gap: 8px; width: 100%; }
+.crop-zoom input[type=range] { flex: 1 1 auto; accent-color: #ffd24a; }
+.crop-zoom .cz-label { font-size: 11px; color: var(--txt-dim); white-space: nowrap; }
+/* ===== 横屏自适应（landscape v1.3.21）=====
+   手机横过来时高度只有 300~430px，竖屏布局会被拉成三屏多的滚动长条。
+   横屏改为两列结构，整页锁定一屏高：
+   ┌──────────────────┬────────────┐
+   │ LCD / 频谱（加高）│            │
+   │ 均衡 + 音质      │  播放列表   │
+   │ 播放键两排        │  （整列）   │
+   │ 进度条            │            │
+   ├──────────────────┤            │
+   │ 歌词（小字号贴底）│            │
+   └──────────────────┴────────────┘
+   标题栏压缩成单排，只留品牌/皮肤/入口按钮。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* 高度三级兜底：--vh100（JS 实测可见高） > 100dvh > 100%。
+     安卓 WebView 里 100% 取的是布局视口，状态栏/导航栏占位时比实际可见高度大，
+     底部就会被切掉；--vh100 由脚本实时写入，永远等于真正能看见的高度。 */
+  html, body { height: 100%; height: 100dvh; overflow: hidden; }
+  html { height: var(--vh100, 100%); }
+  /* 横屏安全区：挖孔在左右侧时给内容留出边距，避免被摄像头压住 */
+  body { height: var(--vh100, 100%); padding: 0; display: flex; flex-direction: column;
+         padding-left: var(--safe-left, 0px); padding-right: var(--safe-right, 0px); }
+
+  /* 注意层级：body > .winamp > (header.titlebar | section.search | div.main)。
+     .main 不是 body 的直接子元素，必须先把 .winamp 撑成整屏 flex 列，
+     再把剩余高度交给 .main，否则 .main 会按内容高度收缩，底部留一大块空白。 */
+  .winamp { flex: 1 1 0; min-height: 0; height: 100%;
+            max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+            display: flex; flex-direction: column; }
+  .winamp > .main { flex: 1 1 0; min-height: 0; }
+  /* 在线搜索面板展开时不要顶掉主体，改为浮层（见下方 .search 规则） */
+  .winamp > .search { flex: 0 0 auto; max-height: none; }
+
+  /* 标题栏：品牌行与操作行并排，用户键收到品牌行右侧，整体一排高 */
+  .titlebar { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 4px 8px;
+              min-width: 0; overflow: hidden; }
+  /* 关键：品牌区必须可收缩（flex:0 1 auto），里面的 .tb-spacer 是 flex:1 会吃满剩余宽度，
+     若品牌区不可收缩，它会把后面的用户键/操作组/退出键一路挤出屏幕。 */
+  .titlebar .tb-brand { flex: 0 1 auto; gap: 6px; min-width: 0; overflow: hidden; }
+  .titlebar .tb-spacer { flex: 1 1 0; min-width: 0; }
+  /* 用户键：宽度跟着名字走。
+     之前写死 max-width:108px，减去头像和图标后文字区只剩 56px，连「访客」两个字都放不下。
+     现在改为按内容自适应，上限放宽到 200px；顶栏空间不够时品牌区会先收缩让位，
+     只有名字特别长时才会出现省略号。 */
+  .titlebar .tb-user { margin: 0; flex: 0 0 auto; min-width: 0; }
+  .titlebar .tb-user .user-btn { max-width: 200px; overflow: hidden; }
+  .titlebar .tb-user .uname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+  .titlebar > .actions { flex: 0 1 auto; flex-wrap: nowrap; gap: 6px; padding: 0; min-width: 0; }
+  .logo { font-size: 14px; }
+  /* 金玉版徽标保留（此前被一并隐藏，品牌看起来只剩 WINAMPER）；
+     版本徽标仍隐藏，横屏顶栏位置留给语言/帮助/皮肤/用户/退出。 */
+  .titlebar .ver-badge, .titlebar .skin-label { display: none; }
+  .titlebar .logo-badge { display: inline-block; font-size: 9px; padding: 2px 5px; }
+  /* 皮肤下拉放在顶栏第一排右端（语言/帮助之后）：不占左列一行。 */
+  .titlebar .skin-box { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin-left: 2px; }
+  .titlebar .skin-box select { height: 26px; font-size: 11px; width: 88px; min-width: 0;
+                               background: var(--btn-bg); color: var(--txt);
+                               border: 1px solid var(--chrome-edge); border-radius: 5px; padding: 0 4px; }
+  #skinSel { width: 84px; min-width: 84px; height: 26px; }
+  .actions button, .tb-user .user-btn { padding: 3px 8px; height: 26px; font-size: 11px; gap: 4px; white-space: nowrap; }
+  .titlebar .top-nav { gap: 4px; }
+  .top-nav .lang-sel { height: 26px; }
+
+  /* ===== 横屏顶栏精简 =====
+     顶栏只留：品牌 · 语言 · 帮助 · 用户 · 退出。
+     「打开音乐 / 在线搜索 / 皮肤」由脚本搬到左列控制区顶部（#landTools），
+     那一排有足够宽度，按钮不会互相挤压。 */
+  /* 窄横屏（如 640px 宽）左列放不下「打开音乐+在线搜索+排行榜+皮肤框」，
+     之前整行溢出被右列盖住（结合处按键被遮挡）。两步兜底：
+     ① 皮肤框允许收缩（88 → 最小 56px）；② 实在放不下整行换行，绝不溢出列外。 */
+  .land-tools { display: flex; align-items: center; flex-wrap: nowrap; gap: 5px;
+                padding: 0 0 2px; min-width: 0; overflow: hidden; }
+  .land-tools:empty { display: none; }
+  .land-tools button, .land-tools .skin-box { flex: 0 0 auto; }
+  .land-tools .skin-box { flex: 0 1 88px; min-width: 56px; }
+  .land-tools button { flex-shrink: 1; min-width: 0; }
+  .land-tools button { height: 26px; padding: 0 7px; font-size: 10.5px; gap: 3px;
+                       display: inline-flex; align-items: center; justify-content: center;
+                       font-family: inherit; font-weight: 600; color: var(--txt);
+                       background: var(--btn-bg); border: 1px solid var(--chrome-edge); border-radius: 5px;
+                       box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; cursor: pointer; white-space: nowrap; }
+  .land-tools button:hover { filter: brightness(1.12); }
+  .land-tools button:active { filter: brightness(.9); }
+  .land-tools button .ic { width: 13px; height: 13px; }
+  .land-tools button.act-toggle.on { color: var(--accent-hi);
+    border-color: color-mix(in srgb, var(--accent-hi) 70%, var(--chrome-edge)); }
+  .land-tools .skin-box select { height: 26px; font-size: 11px; width: 100%; min-width: 0;
+                                 background: var(--btn-bg); color: var(--txt);
+                                 border: 1px solid var(--chrome-edge); border-radius: 5px; padding: 0 4px; }
+  .land-tools .skin-label { display: none; }
+  /* 语言选择键也可以搬进工具条（v1.8.22：排在排行榜与帮助之间），
+     这里给它在工具条里的外观，跟旁边按钮同一套尺寸与配色。 */
+  .land-tools .lang-sel { flex: 0 1 86px; width: 86px; min-width: 52px; height: 26px;
+                          font-family: inherit; font-size: 11px; padding: 0 4px;
+                          background: var(--btn-bg); color: var(--txt);
+                          border: 1px solid var(--chrome-edge); border-radius: 5px; }
+
+  /* 退出键固定在顶栏最右边：横屏时由脚本把它搬到顶栏末尾（.titlebar > #btnExitApp），
+     这样不管中间按钮怎么占宽，退出键永远贴最右，位置稳定好按。 */
+  .titlebar > #btnExitApp { flex: 0 0 auto; margin-left: 4px;
+                            min-width: 58px; height: 26px; padding: 0 9px;
+                            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+                            font-family: inherit; font-size: 11px; font-weight: 600;
+                            color: #ffd7d7; background: var(--btn-bg);
+                            border: 1px solid #5e2020; border-radius: 5px; cursor: pointer;
+                            box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 0 #000; }
+  .titlebar > #btnExitApp:hover { filter: brightness(1.18); color: #fff; }
+  .titlebar > #btnExitApp:active { filter: brightness(.9); box-shadow: 0 2px 4px inset rgba(0,0,0,.5); }
+  .titlebar > #btnExitApp .ic { width: 13px; height: 13px; }
+
+  /* 页脚在横屏太占地方，隐藏 */
+  body > .foot { display: none; }
+
+  /* 主体两列：左列 = 控制区 + 歌词（贴左列底部），右列 = 整列播放列表。
+     中间留 8px 空隙 + 分界线，两侧内容不再顶着分界线挤在一起 */
+  /* 左列宽度 = 基准占比 + 固定扩宽量（v1.8.22：左列往右扩 19mm，右列歌单收窄）。
+     用 calc 而不是直接改百分比，是为了让「扩多少」在各档保持一致，不随屏幕宽度变。
+     窄屏档位会逐级缩小扩宽量，保证右列不被挤到不能看。 */
+  .main { --land-grow: 19mm;
+          display: grid; grid-template-columns: calc(var(--land-left-w, 44%) + var(--land-grow)) 1fr;
+          gap: 0 10px; padding: 0 2px; }
+  .main > .left { display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+                  border-right: 1px solid var(--chrome-edge); padding-right: 8px; }
+  .main > .right { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+                   padding-left: 2px; }
+
+  .ctl { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; padding: 6px 8px 4px; }
+  .display { height: 52px; padding: 4px 10px; gap: 2px; }
+  /* 封面尺寸不再信 JS 算好的 --cover-sz（那是转屏前算的，转横屏后没人重算，
+     64px 的图会溢出 52px 高的信息窗）。横屏一律按窗高自适应，方形不变形。 */
+  .display.has-pic .d-cover { height: 100%; width: auto; flex: 0 1 auto;
+                              aspect-ratio: 1 / 1; max-width: 34%; }
+  .display .d-title { font-size: 13px; }
+  .display .d-art { font-size: 10px; }
+  .display .d-foot { font-size: 9px; }
+  .seek { margin: 0; gap: 6px; }
+  /* ===== 播放按钮：两排合并成一排 =====
+     原来「上一曲/播放/下一曲」一排 + 「收藏/定时/随机/循环」一排，两排吃掉约 70px。
+     横屏空间紧张，改成只占一排（约 34px），省下来的高度直接给歌词栏。
+     实现：横屏时由脚本把 .trow2 的四个按钮搬进 .transport（竖屏再搬回去），
+     然后靠 order 排成：上一曲 · 后退 · 播放 · 前进 · 下一曲 · 收藏 · 定时 · 随机 · 循环。 */
+  .transport { flex-wrap: nowrap; gap: 4px; }
+  .transport > .tbtn, .transport .trow2 > .tbtn { flex: 1 1 0; width: auto; min-width: 0; height: 32px; }
+  .transport .tbtn svg { width: 16px; height: 16px; }
+  .transport .tbtn.big { flex: 1.5 1 0; height: 38px; }
+  .transport .tbtn.big svg { width: 20px; height: 20px; }
+  .transport .tbtn.skip { flex: 1.15 1 0; width: auto; font-size: 11px; }
+  .transport #btnPrev { order: 1; }
+  .transport #btnBack15 { order: 2; }
+  .transport #btnPlay { order: 3; }
+  .transport #btnFwd15 { order: 4; }
+  .transport #btnStop { order: 5; }
+  .transport #btnNext { order: 6; }
+  .transport #btnFavNow { order: 7; }
+  .transport #btnSleep { order: 8; }
+  .transport #btnShuffle { order: 9; }
+  .transport #btnRepeat { order: 10; }
+  /* 合并后 .trow2 是空的，别让它再撑出一行 */
+  .ctl > .trow2 { display: none; }
+  .eqrow { gap: 5px; }
+  #fxSel, #qualitySel { height: 26px; }
+  .eqrow .eq-btn { height: 26px; }
+  /* 两个下拉按内容长度分宽度：音质选项「自动（默认）」比音效的「原声」长得多，
+     均分时音质框必然截断；改成音效略窄、音质略宽，短文案截不了、长文案放得下。 */
+  .eqrow #fxSel { flex: 0.9 1 0; }
+  .eqrow #qualitySel { flex: 1.3 1 0; }
+
+  /* 频谱 + 竖排音量：高度一起锁死，并尽量吃满左列剩余空间（问题 1：原来只有 64px 太窄）。
+     用 clamp 让它在矮屏自动收缩，保证下面两排按钮和进度条不被挤出屏幕。 */
+  .trackline { flex: 0 0 auto; height: auto; gap: 6px; }
+  .trackline .eq { flex: 1 1 auto !important; height: var(--land-eq-h, clamp(52px, 17vh, 104px)) !important;
+                   min-width: 0; }
+  .trackline .volcol { flex: 0 0 40px; height: var(--land-eq-h, clamp(52px, 17vh, 104px)); align-self: flex-start; }
+  .trackline .volcol .bar.v { flex: 1 1 0; min-height: 0; }
+  .trackline .volcol .vlabel-v, .trackline .volcol .vnum { flex: 0 0 auto; font-size: 9px; }
+  /* 频谱上的「柱状/波形」角标横屏缩小，避免盖住波形 */
+  .trackline .eq .sp-label { font-size: 8px; padding: 0 3px; }
+
+  /* 歌词：放在左列最下面，占用剩余高度；字体比竖屏小一档 */
+  .left .lyrics { flex: 1 1 0 !important; min-height: 46px; overflow: hidden;
+                  border-top: 1px solid var(--chrome-edge); }
+  .left .lyrics .lyrics-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 10px; }
+  .left .lyrics .lyric { font-size: 11px; line-height: 1.5; padding: 1px 0; }
+  .left .lyrics .lyric.cur { font-size: 12.5px; }
+  .left .lyrics .panel-head { padding: 3px 8px; font-size: 10px; gap: 5px; }
+  .left .lyrics .panel-head .lhead-btn { height: 20px; padding: 0 6px; font-size: 10px; }
+  .left .lyrics .lyrics-empty { padding: 6px; gap: 5px; }
+  .left .lyrics .lyrics-empty > div { font-size: 11px; }
+  .left .lyrics .lyrics-empty button { height: 24px; padding: 0 8px; font-size: 10px; }
+
+  /* 搜索面板横屏改浮层：不被主体挤压，结果区固定可看可点；
+     点「▼ 收起」或再点「在线搜索」关闭，关闭后完全还原 */
+  .winamp { position: relative; }
+  .search { position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+            height: min(62vh, 460px); flex: 0 0 auto;
+            box-shadow: 0 8px 24px rgba(0,0,0,.55); border-bottom: 1px solid var(--chrome-edge); }
+  .search-res { max-height: none; min-height: 90px; flex: 1 1 auto; }
+  .search ~ .main, .search + * { min-height: 0; }
+
+  /* 右列：播放列表独占整列高度 */
+  .right .lyrics-land { display: none !important; }
+  .main > .right > .playlist { flex: 1 1 0 !important; min-height: 0 !important; display: flex; flex-direction: column; }
+  .main > .right > .playlist .pl-scroll, .main > .right > .playlist .pl-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* 左列内容塞不下时允许内部滚动，不撑破布局 */
+  .main > .left { overflow-y: auto; }
+  .main > .left > .ctl { flex: 0 0 auto; }
+
+  /* 歌单工具按钮更紧凑 */
+  .pl-switch-row, .pl-tools { padding: 4px 8px; }
+  .pl-empty { padding: 12px 10px; font-size: 11px; }
+}
+
+/* 超矮横屏（≤380px，如 640x360、或 640x296 这种扣掉状态栏的高度）：再压一档，保证进度条也进屏 */
+@media (orientation: landscape) and (max-height: 380px) {
+  .display { height: 44px; padding: 3px 10px; }
+  .display .d-foot { display: none; }
+  .trackline { --land-eq-h: clamp(44px, 15vh, 60px); }
+  .ctl { gap: 4px; padding: 5px 8px 3px; }
+  .tbtn { height: 30px; }
+  .tbtn.big { height: 34px; }
+  .trow2 .tbtn { height: 27px; }
+  .seek { padding: 0 2px; }
+  .main { --land-grow: 19mm; grid-template-columns: calc(var(--land-left-w, 46%) + var(--land-grow)) 1fr; }
+  .left .lyrics .lyric { font-size: 10.5px; line-height: 1.45; }
+  .left .lyrics .lyric.cur { font-size: 12px; }
+  .left .lyrics { min-height: 40px; }
+}
+
+/* 窄屏横屏（≤740px 宽）：工具条要放五项（打开音乐 / 在线搜索 / 排行榜 / 语言 / 帮助），
+   带图标一行装不下会溢出裁切、把歌词区挤矮。这里去掉图标、收紧内边距与语言框宽度。 */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  .land-tools { gap: 4px; }
+  .land-tools button { padding: 0 6px; font-size: 10px; gap: 2px; }
+  .land-tools button .ic { display: none; }
+  .land-tools .lang-sel { flex: 0 1 74px; width: 74px; font-size: 10px; padding: 0 3px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 620px) {
+  /* 小屏横向寸土寸金：扩宽量收到 11mm，右列还留得下 230px 以上给歌单 */
+  .main { --land-grow: 11mm; }
+  .land-tools .lang-sel { flex: 0 1 66px; width: 66px; }
+}
+
+/* 极矮横屏（≤310px，扣掉状态栏后的 640x296 之类）：只留核心信息，按钮再压 */
+@media (orientation: landscape) and (max-height: 310px) {
+  .titlebar { padding: 3px 8px; }
+  .titlebar .logo { font-size: 13px; }
+  .actions button, .tb-user .user-btn { height: 24px; padding: 2px 7px; }
+  #skinSel, .top-nav .lang-sel { height: 24px; }
+  .display { height: 40px; }
+  .display .d-art { display: none; }
+  .trackline { --land-eq-h: 40px; }
+  .ctl { gap: 3px; padding: 4px 8px 3px; }
+  .tbtn { height: 28px; }
+  .tbtn.big { height: 32px; }
+  .trow2 .tbtn { height: 25px; }
+  .eqrow .elabel { font-size: 10px; }
+  .main { --land-grow: 13mm; grid-template-columns: calc(var(--land-left-w, 48%) + var(--land-grow)) 1fr; }
+  .left .lyrics .lyric { font-size: 10px; line-height: 1.4; }
+  .left .lyrics .lyric.cur { font-size: 11.5px; }
+  .left .lyrics .panel-head { padding: 2px 6px; }
+  .left .lyrics { min-height: 34px; }
+}
+
