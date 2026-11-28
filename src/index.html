@@ -31,6 +31,9 @@
           <option value="en">English</option>
         </select>
         <button id="pgHelpBtn" title="使用帮助">帮助</button>
+        <button id="btnExitApp" data-home="titlebar" title="保存并退出播放器" aria-label="退出">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;vertical-align:-2px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
+        </button>
       </span>
     </div>
     <!-- 第二排：用户档案（原「访客」键） -->
@@ -60,8 +63,8 @@
           <option value="pink">樱花粉</option>
         </select>
       </span>
-      <button id="btnExitApp" data-home="actions" title="保存并退出播放器">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>退出
+      <button id="btnRadio" title="网络电台：直接播放直播流，不依赖搜索接口，稳定能出声">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"></circle><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"></path></svg>电台
       </button>
     </div>
   </header>
@@ -328,6 +331,27 @@
       </div>
       <div class="chart-list" id="chartList"></div>
       <p class="chart-hint">加入歌单后点歌即可播放：播放器会自动搜索这首歌，接上现有的播放、缓存、歌词链路；重复的歌会自动跳过。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 网络电台弹窗 ============ -->
+<div class="modal-mask" id="radioMask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"></circle><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"></path></svg>
+      网络电台<span class="mh-sub" id="radioSub">直播流 · 直连播放</span>
+      <span class="sp"></span>
+      <button id="btnCloseRadio" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="chart-tools">
+        <span id="radioStatus" class="chart-status"></span>
+        <button id="btnRadioRefresh" class="chart-btn" title="从 Gitee 重新拉取电台清单">↻ 刷新清单</button>
+      </div>
+      <div class="chart-tabs" id="radioTabs"></div>
+      <div class="chart-list" id="radioList"></div>
+      <p class="chart-hint">电台是直播音频流：点一下直接播放，不缓存、不接频谱、没有进度条（直播无法拖动）。列表来自 Gitee 公开清单，断网时用内置电台。</p>
     </div>
   </div>
 </div>
@@ -607,6 +631,7 @@
 /* @include js/13-responsive.js */
 /* @include js/14-init.js */
 /* @include js/15-chart.js */
+/* @include js/17-radio.js */
 })();
 
 </script>

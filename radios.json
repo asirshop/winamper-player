@@ -1,0 +1,71 @@
+{
+  "desc": "WINAMPER 金玉版 · 网络电台清单（MP3 直链，原生播放，不缓存不接频谱）。托管 Gitee，播放器启动时拉取。",
+  "updatedAt": "2026-11-28",
+  "radios": [
+    {
+      "name": "怀集音乐之声",
+      "url": "https://lhttp.qingting.fm/live/4804/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "清晨音乐台",
+      "url": "https://lhttp.qingting.fm/live/4915/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "上海动感101",
+      "url": "https://lhttp.qingting.fm/live/274/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "江苏经典流行音乐",
+      "url": "https://lhttp.qtfm.cn/live/4938/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "AsiaFM亚洲经典",
+      "url": "https://lhttp.qingting.fm/live/5021912/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "动听音乐台",
+      "url": "https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "两广之声音乐台",
+      "url": "https://lhttp.qtfm.cn/live/20500149/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "星空电台",
+      "url": "https://lhttp-hw.qtfm.cn/live/5022379/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "SDBA Classics 94.7",
+      "url": "https://lhttp.qingting.fm/live/267/64k.mp3",
+      "group": "音乐"
+    },
+    {
+      "name": "CNR中国之声",
+      "url": "https://lhttp.qtfm.cn/live/15318317/64k.mp3",
+      "group": "综合"
+    },
+    {
+      "name": "北京新闻广播",
+      "url": "https://lhttp.qtfm.cn/live/339/64k.mp3",
+      "group": "综合"
+    },
+    {
+      "name": "广东珠江经济台",
+      "url": "https://lhttp.qtfm.cn/live/1259/64k.mp3",
+      "group": "综合"
+    },
+    {
+      "name": "安徽小说评书",
+      "url": "https://lhttp.qtfm.cn/live/1951/64k.mp3",
+      "group": "综合"
+    }
+  ]
+}

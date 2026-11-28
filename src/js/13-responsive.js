@@ -51,7 +51,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
      「打开音乐 / 在线搜索 / 排行榜 / 语言 / 帮助」搬到左列控制区顶部的工具条——
      语言选择夹在排行榜和帮助之间：左列变宽后这里正好放得下，
      顶栏第一排也终于不再挤。退出键搬到最后贴最右，位置固定好按；竖屏全部原样放回。 */
-  const MOVE_IDS=['btnMusic','btnSearch','btnChart'];
+  const MOVE_IDS=['btnMusic','btnSearch','btnChart','btnRadio'];
   function syncHeader(){
     const bar=document.querySelector('.titlebar');
     const acts=document.querySelector('.titlebar .actions') || document.querySelector('.actions');
@@ -65,7 +65,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
     if(!bar||!acts||!tools) return;
 
     if(mq.matches){
-      /* 打开音乐 / 在线搜索 / 排行榜 → 左列工具条 */
+      /* 打开音乐 / 在线搜索 / 排行榜 / 电台 → 左列工具条 */
       MOVE_IDS.forEach(function(id){
         const el=document.getElementById(id);
         if(el&&el.parentElement!==tools) tools.appendChild(el);
@@ -84,22 +84,25 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
         if(nav.parentElement===brand) brand.insertBefore(skinBox, nav.nextSibling);
         else brand.appendChild(skinBox);
       }
-      /* 退出键 → 顶栏最右 */
+      /* 退出键 → 顶栏最右（横屏仍在右上角） */
       if(exit&&exit.parentElement!==bar) bar.appendChild(exit);
       /* 操作组空了就藏起来，别留一条空白占位 */
       acts.style.display = acts.children.length ? '' : 'none';
     }else{
-      /* 竖屏：全部放回操作组，按原顺序：打开音乐 → 在线搜索 → 排行榜 → 皮肤 → 退出。
+      /* 竖屏：功能键放回操作组，按原顺序：打开音乐 → 在线搜索 → 排行榜 → 皮肤 → 电台。
+         退出键固定留在顶栏右上角（top-nav 内），不参与搬运。
          这里必须先取一次元素（skinBox 可能已被搬到工具条，再查询就查不到了）。 */
-      var m=document.getElementById('btnMusic'), s2=document.getElementById('btnSearch'), c3=document.getElementById('btnChart');
+      var m=document.getElementById('btnMusic'), s2=document.getElementById('btnSearch'), c3=document.getElementById('btnChart'), r4=document.getElementById('btnRadio');
       if(m&&m.parentElement!==acts) acts.appendChild(m);
       if(s2&&s2.parentElement!==acts) acts.appendChild(s2);
       if(c3&&c3.parentElement!==acts) acts.appendChild(c3);
       if(skinBox&&skinBox.parentElement!==acts) acts.appendChild(skinBox);
-      if(exit&&exit.parentElement!==acts) acts.appendChild(exit);
-      /* 语言选择键先回顶栏首位，帮助键再跟到它右边 */
+      if(r4&&r4.parentElement!==acts) acts.appendChild(r4);
+      /* 退出键 → 顶栏右上角 top-nav（帮助右边），竖屏也保持在那里 */
+      if(exit&&nav&&exit.parentElement!==nav) nav.appendChild(exit);
+      /* 语言选择键先回顶栏首位，帮助键再跟到它右边（退出键之后重建顺序） */
       if(lang&&nav&&lang.parentElement!==nav) nav.insertBefore(lang, nav.firstChild);
-      if(help&&nav&&help.parentElement!==nav) nav.appendChild(help);
+      if(help&&nav&&help.parentElement!==nav) nav.insertBefore(help, exit);
       acts.style.display='';
     }
   }

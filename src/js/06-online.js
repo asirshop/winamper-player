@@ -405,6 +405,9 @@ function startOnline(url, tr){
   audioB.removeAttribute('crossorigin');
   audioB.src=url;
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
+  /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
+     直接出声即可，频谱走原生元素不接 Web Audio。 */
+  if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
   primeBlob(url, tr);
 }
 async function loadTrack(idx){
@@ -428,6 +431,15 @@ async function loadTrack(idx){
   audioO.removeAttribute('data-blob');
   audio.removeAttribute('src'); audioO.removeAttribute('src'); audioB.removeAttribute('src');
   if(tr.kind==='local'&&tr.file){ localObjUrl=URL.createObjectURL(tr.file); audio.src=localObjUrl; setActive(audio); }
+  else if(tr.kind==='radio'&&tr.url){
+    /* v1.9.19 网络电台：直播流直接出声，跳过缓存/按名搜索/接口换链/歌词匹配。
+       时长设为 0 —— 进度条显示「直播」而不是 0:00 / 拖动条。 */
+    try{ state.dur=0; state.cur=0; $('totTime').textContent='直播'; $('curTime').textContent='● LIVE'; }catch(e){}
+    startOnline(tr.url, tr);
+    setLrc(null); followCurrentPage(); pushRecent(tr); updateDisplay(); renderPl();
+    play(); applyVolume(true); watchVolume();
+    return;
+  }
   else{
     if(!tr.url&&!(tr.meta&&tr.meta.id)&&tr.name){
       /* 榜单加入的歌只有「歌名+歌手」：第一次播放前先按名搜索补全链接（v1.8.15） */
@@ -521,6 +533,9 @@ function refreshRepeat(silent){
 }
 function randOther(n){ const pl=currentPl(); if(!pl||pl.tracks.length<2) return n; let r; do{ r=Math.floor(Math.random()*pl.tracks.length); }while(r===n); return r; }
 function onEnded(){
+  /* v1.9.19 电台：直播流若意外断开，重连当前台而不是跳到下一首/停止 */
+  const _pl=currentPl(); const _tr=(_pl&&state.track>=0)?_pl.tracks[state.track]:null;
+  if(_tr&&_tr.kind==='radio'){ setTimeout(function(){ if(state.track>=0&&currentPl()===_pl&&currentPl().tracks[state.track]===_tr) loadTrack(state.track); },800); return; }
   /* 「播完当前这首后停止」优先于循环/随机：先让他停，不再自动接下一首 */
   if(typeof sleepAfterTrack!=='undefined' && sleepAfterTrack){
     sleepClear();
@@ -583,7 +598,10 @@ function bindAudio(el){
     /* 用户主动跳转：可听进度立刻对齐到目标位置，别让它把进度拉回旧值 */
     audEl=el; audPos=el.currentTime||0; });
   el.addEventListener('timeupdate',function(){ if(el!==activeEl) return; if(state.playing) maybePrefetch(); });
-  el.addEventListener('loadedmetadata',()=>{ if(el!==activeEl) return; state.dur=el.duration||0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline(); });
+  el.addEventListener('loadedmetadata',()=>{ if(el!==activeEl) return;
+    const tr=(currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
+    if(tr&&tr.kind==='radio'){ state.dur=0; $('totTime').textContent='直播'; renderProg(); return; }  // 直播流 duration=Infinity，别碰进度条
+    state.dur=el.duration||0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline(); });
   el.addEventListener('timeupdate',()=>{ if(el!==activeEl) return;
     const t=el.currentTime||0;
     /* readyState>=3 表示后头还有不间断的数据、声音是真在出的；
@@ -610,7 +628,14 @@ bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
            能看出缓存有没有在涨：涨=在缓存，一直 0=源有问题，随后 error 会报）。
    其它状态（就绪/已暂停/缓存中 N%）一律不动，避免抢缓存下载进度和暂停语义。 */
 
-function seekRender(){ const p=state.dur>0?clamp(state.cur/state.dur,0,1):0; $('seekFill').style.width=(p*100)+'%'; $('seekKnob').style.left=(p*100)+'%'; $('curTime').textContent=fmtDur(state.cur); renderProg(); }
+function seekRender(){
+  const tr=(currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
+  const isRadio=tr&&tr.kind==='radio';
+  const p=state.dur>0?clamp(state.cur/state.dur,0,1):0;
+  $('seekFill').style.width=(p*100)+'%'; $('seekKnob').style.left=(p*100)+'%';
+  $('curTime').textContent=isRadio?'● LIVE':fmtDur(state.cur);   // 电台：直播无进度
+  renderProg();
+}
 
 /* 进度条 / 音量条（点击+拖动） */
 function makeBar(barEl,setVal){

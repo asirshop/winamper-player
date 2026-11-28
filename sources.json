@@ -1,19 +1,26 @@
 {
-  "desc": "WINAMPER 金玉版 · 社区接口源清单。托管在 Gitee 仓库（GitHub 账号封禁后 Actions 巡检停摆，已迁至 Gitee），由播放器拉取后自动探测、可用源优先。欢迎在 Gitee Issues 推荐新接口。",
+  "desc": "WINAMPER 金玉版 · 社区接口源清单。GitHub 账号封禁后巡检迁至 Gitee，由播放器拉取后自动探测、可用源优先。GDstudio 已下线，v1.9.19 换成祈杰/清羽两个实测可用源。欢迎在 Gitee Issues 推荐新接口。",
   "updatedAt": "2026-11-28",
   "sources": [
     {
-      "name": "GDstudio",
-      "url": "https://music-api.gdstudio.xyz/api.php",
-      "kind": "gd",
+      "name": "清羽",
+      "url": "https://met.liiiu.cn/meting/api",
+      "kind": "meting2",
       "builtin": true,
       "alive": true
+    },
+    {
+      "name": "祈杰",
+      "url": "https://api.qijieya.cn/meting/",
+      "kind": "meting2",
+      "builtin": true,
+      "alive": false
     }
   ],
   "lastProbe": {
-    "at": "2026-11-08 01:18:11",
-    "changed": 0,
+    "at": "2026-11-28 17:59:25",
+    "changed": 1,
     "alive": 1,
-    "total": 1
+    "total": 2
   }
 }

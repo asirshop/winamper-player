@@ -12,7 +12,7 @@ WINAMPER 社区源巡检机器人
 用法：python3 tools/probe_sources.py [sources.json]
 GitHub Actions 每 6 小时调用一次，结果自动 commit。
 """
-import json, socket, sys, time, urllib.request, urllib.error
+import json, re, socket, sys, time, urllib.request, urllib.error
 from datetime import date
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else 'sources.json'
@@ -32,13 +32,22 @@ def probe(base, kind):
     """返回 True/False 表示该接口当前是否可用。
     探测分两步：先搜索拿一个真实存在的歌曲 id（固定 id 会因下架而误报），
     再用该 id 请求播放地址，最后校验返回的确实是音频。"""
-    # 1) 搜索拿动态 id
+    # 1) 搜索拿动态 id（meting2 走 id=关键词，搜索结果里直接带形如 ?id=123 的 url）
     song_id = None
     try:
         kw = urllib.request.quote(TEST_KEYWORD)
-        data = json.loads(http_get(base + '?types=search&source=netease&count=1&name=' + kw).decode('utf-8', 'ignore'))
-        if isinstance(data, list) and data and data[0].get('id'):
-            song_id = str(data[0]['id'])
+        if kind == 'meting2':
+            data = json.loads(http_get(base + '?server=netease&type=search&id=' + kw + '&limit=1').decode('utf-8', 'ignore'))
+            if isinstance(data, list) and data:
+                first = data[0]
+                song_id = str(first.get('id') or first.get('url_id') or '')
+                if not song_id:
+                    m = re.search(r'[?&]id=(\w+)', str(first.get('url', '')))
+                    song_id = m.group(1) if m else ''
+        else:
+            data = json.loads(http_get(base + '?types=search&source=netease&count=1&name=' + kw).decode('utf-8', 'ignore'))
+            if isinstance(data, list) and data and data[0].get('id'):
+                song_id = str(data[0]['id'])
     except Exception:
         pass
     if not song_id:
@@ -47,12 +56,24 @@ def probe(base, kind):
     tries = []
     if kind == 'gd':
         tries.append(base + '?types=url&source=netease&id=' + song_id + '&bitrate=128')
-    tries.append(base + '?types=url&source=netease&id=' + song_id)
-    if kind == 'meting':
+        tries.append(base + '?types=url&source=netease&id=' + song_id)
+    elif kind == 'meting':
+        tries.append(base + '?server=netease&type=url&id=' + song_id)
+    elif kind == 'meting2':
+        # type=url 返回 302 跳音频：跟随重定向拿最终直链
+        tries.append(base + '?server=netease&type=url&id=' + song_id + '&br=320')
         tries.append(base + '?server=netease&type=url&id=' + song_id)
     play_url = None
     for u in tries:
         try:
+            if kind == 'meting2':
+                # 直接跟随 302，最终响应体的 URL 即音频直链
+                req = urllib.request.Request(u, headers={'User-Agent': UA, 'Accept': '*/*'})
+                with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                    final = r.geturl()
+                if final and final != u and not ('type=url' in final):
+                    play_url = final; break
+                continue
             data = json.loads(http_get(u).decode('utf-8', 'ignore'))
             if isinstance(data, dict) and data.get('url'):
                 play_url = data['url']; break

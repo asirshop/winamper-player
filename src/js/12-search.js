@@ -47,13 +47,27 @@ async function apiJson(url){
   }
   return null;
 }
+/* meting2 的歌词接口返回的是纯文本 LRC，不是 JSON，单独走 text 通道 */
+async function apiText(url,ms){
+  ms=ms||8000;
+  const c=new AbortController(); const t=setTimeout(function(){c.abort();},ms);
+  try{
+    const r=await fetch(url,{mode:'cors',signal:c.signal});
+    if(r.ok) return await r.text();
+  }catch(e){} finally{ clearTimeout(t); }
+  return null;
+}
 
 /* SECTION: 接口源注册表
    内置候选 + 用户粘贴的自定义地址；搜索/取播放地址/取歌词都先走"上次可用的那个"，
    失败就顺着候选池往下试，试到能用的就记住它，下次开机直接用，不用每次从死接口开始等超时。 */
 const SRC_KEY='winamp_api_src_v2', SRC_LIST_KEY='winamp_api_list_v2';
+/* v1.9.19：GDstudio（music-api.gdstudio.xyz）已 503 下线，换成实测可用的两个公开源。
+   两个都是 meting 变体：搜索用 id=关键词（不是 name=），歌词用 type=lrc，
+   故统一标记为 meting2，由下面的适配分支处理。均带 ACAO:*，网页可直连。 */
 const BUILTIN_SOURCES=[
-  {id:'gdstudio', name:'GDstudio', base:'https://music-api.gdstudio.xyz/api.php', kind:'gd', origin:'builtin'}
+  {id:'qijieya', name:'祈杰', base:'https://api.qijieya.cn/meting/', kind:'meting2', origin:'builtin'},
+  {id:'liiiu',   name:'清羽', base:'https://met.liiiu.cn/meting/api', kind:'meting2', origin:'builtin'}
 ];
 let SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
 let curSrcId='';
@@ -145,6 +159,12 @@ async function srcSearch(s,kw){
     const list=mapMeting(d,s.name);
     if(list.length){ s.kind='meting'; return list; }
   }
+  /* meting2：祈杰/清羽这类，搜索关键词走 id= 而非 name= */
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const d=await apiJson(s.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=20');
+    const list=mapMeting(d,s.name);
+    if(list.length){ s.kind='meting2'; return list; }
+  }
   return [];
 }
 async function srcPlay(s,id,q){
@@ -170,6 +190,13 @@ async function srcPlay(s,id,q){
     const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
     if(u) return {url:u, exact:false};
   }
+  /* meting2 的 type=url 是 302 跳到真实音频。直接把接口地址交给 audio 元素，
+     由它原生跟随 302 —— 不受 CORS 限制、不额外下载整首到内存，最稳。
+     注意：这类直播式直链不做 blob 缓存（见 primeBlob 的 radio/live 判断）。 */
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const u=s.base+'?server=netease&type=url&id='+encodeURIComponent(id)+(br?('&br='+br):'');
+    return {url:u, exact:false};
+  }
   return null;
 }
 /* 封面：问接口要一张正方形缩略图（不带 pic 时接口不会返回封面地址，所以单独请求） */
@@ -186,6 +213,10 @@ async function srcCover(s,picId,size){
       const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
       if(u) return u;
     }
+    if(s.kind==='meting2'||s.kind==='auto'){
+      /* type=pic 302 跳图片，img 元素能原生跟随，直接给接口地址 */
+      return s.base+'?server=netease&type=pic&id='+encodeURIComponent(picId)+'&cover='+sz;
+    }
   }catch(e){}
   return null;
 }
@@ -198,6 +229,10 @@ async function srcLyric(s,id){
   if(s.kind==='meting'||s.kind==='auto'){
     const j=await apiJson(s.base+'?server=netease&type=lyric&id='+id);
     if(j&&j.lyric) return j.lyric;
+  }
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const txt=await apiText(s.base+'?server=netease&type=lrc&id='+encodeURIComponent(id));
+    if(txt&&txt.indexOf('[')>=0) return txt;   // 纯 LRC 文本
   }
   return null;
 }

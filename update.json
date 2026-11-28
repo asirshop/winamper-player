@@ -1,10 +1,10 @@
 {
-  "version": "1.9.18",
-  "code": 109,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.18/winamper-gold-v1.9.18.apk",
+  "version": "1.9.19",
+  "code": 110,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.19/winamper-gold-v1.9.19.apk",
   "notes": [
-    "全站迁 Gitee：反馈、下载、检查更新、社区源与榜单兜底",
-    "APK 更新改走 Gitee 公开 API，浏览器端走 Gitee 内容 API",
-    "社区源巡检与榜单抓取的 Gitee Go 流水线已备好"
+    "新增网络电台：13 个实测可用的 MP3 直播台，点开即播，不受音乐接口失效影响",
+    "修复失效音乐源：GDstudio 下线，换成祈杰+清羽两个实测可用源",
+    "退出键移到标题栏右上角，空位放网络电台键"
   ]
 }
