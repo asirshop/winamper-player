@@ -2,6 +2,23 @@
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Gitee 内容 API 取文件原文：GitHub 封禁后，社区源清单 / beta 更新清单 / 榜单都改由 Gitee 仓库托管。
+   Gitee 内容 API 带 ACAO:*（浏览器可跨域），但正文是 base64，这里统一解开成 UTF-8 文本；失败返回 null。
+   atob 得到的是 latin1 字节串，需逐字节转 Uint8Array 再用 TextDecoder 解 UTF-8，中文才不乱码。 */
+async function giteeFileText(url,timeout){
+  const c=new AbortController(); const t=setTimeout(function(){ c.abort(); }, timeout||9000);
+  try{
+    const r=await fetch(url,{mode:'cors',signal:c.signal,cache:'no-store'}); clearTimeout(t);
+    if(!r.ok) return null;
+    const j=await r.json();
+    if(!j||typeof j.content!=='string') return null;
+    const b64=j.content.replace(/\s+/g,'');
+    const bin=atob(b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }catch(e){ clearTimeout(t); return null; }
+}
 function fmtDur(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
 let toastTimer=null, toastHoldUntil=0;
 function toast(msg,type){

@@ -44,8 +44,12 @@ function chartNative(){
   return false;
 }
 /* 取 JSON：fetch 优先；老内核没有 fetch（或壳浏览器把它阉了）时退回 XHR。
-   酷狗/UC 这类内置浏览器版本参差，缺一个入口就整块榜单空白，值得双通道。 */
+   酷狗/UC 这类内置浏览器版本参差，缺一个入口就整块榜单空白，值得双通道。
+   Gitee 内容 API 地址（/api/v5/repos/.../contents/）正文是 base64，走 giteeFileText 解开再解析。 */
 function chartGetJSON(u,noStore){
+  if(/\/api\/v5\/repos\//.test(u)){
+    return giteeFileText(u,8000).then(function(t){ if(!t) return null; try{ return JSON.parse(t); }catch(e){ return null; } });
+  }
   if(typeof fetch==='function'){
     return fetch(u,noStore?{cache:'no-store'}:undefined).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
   }
@@ -75,8 +79,8 @@ async function chartBundleLoad(force){
   /* 相对路径优先（同源、最快）；再加一条绝对地址兜底 ——
      部分手机浏览器（酷狗、UC 之类）会把页面转码/代理到自己的域名下，
      这时 ./charts.json 就指向了对方服务器、必然 404，榜单整块空白。
-     绝对地址直连主站，GitHub Pages 带 ACAO:*，跨域也能读。 */
-  const cands=['./charts.json','../charts.json','https://asirshop.github.io/winamper-player/charts.json'];
+     绝对地址走 Gitee 内容 API（ACAO:*、base64），GitHub Pages 已随账号封禁 404。 */
+  const cands=['./charts.json','../charts.json','https://gitee.com/api/v5/repos/siwey/winamper-player/contents/charts.json'];
   for(let i=0;i<cands.length;i++){
     /* 普通打开走浏览器/CDN 缓存（快）；点「刷新」才加时间戳强拉最新 */
     const u=force?cands[i]+'?t='+Date.now():cands[i];
@@ -218,7 +222,7 @@ async function chartLoadCharts(force){
     chartSyncAddAll();
     const box=$('chartList'); if(box) box.innerHTML='';
     const sub=$('chartSub'); if(sub) sub.textContent='';
-    /* v1.9.2：本地文件版现在也能读线上榜单（走绝对地址，GitHub Pages 带 ACAO:*），
+    /* v1.9.2：本地文件版现在也能读线上榜单（走绝对地址，Gitee 内容 API 带 ACAO:*），
        所以失败不再是「格式不支持」，而是「真没连上」。文案按实际原因说。 */
     chartStatus(location.protocol==='file:'
       ? '榜单加载失败：本地文件版需要联网。请检查网络后点「↻ 刷新」重试'

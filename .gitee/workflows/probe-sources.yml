@@ -1,0 +1,26 @@
+# Gitee Go 定时巡检：每 6 小时探测 sources.json 里的接口，把结果写回仓库。
+# GitHub 账号封禁后 Actions 停摆，巡检迁到 Gitee Go。
+# 使用前需：Gitee 实名认证 → 仓库「流水线」开通 Gitee Go（免费版有月度额度）。
+version: '1.0'
+name: probe-sources
+displayName: 社区源健康巡检（每6小时）
+triggers:
+  schedule:
+    - cron: '0 17 */6 * * ?'   # 每 6 小时第 17 分钟（避开整点），北京时间
+stages:
+  - name: probe
+    displayName: 探测并回写
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@python
+        name: probe_sources
+        displayName: 探测社区源并写回清单
+        pythonVersion: '3.11'
+        commands:
+          - python3 tools/probe_sources.py sources.json
+          - git config user.name "winamper-bot"
+          - git config user.email "bot@gitee.com"
+          - git add sources.json
+          - git diff --cached --quiet || git commit -m "probe: refresh source health"
+          - git push origin main || true

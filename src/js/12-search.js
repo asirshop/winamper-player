@@ -326,7 +326,7 @@ const SUB_KEY='winamp_api_sub_v1';
 const SUB_META_KEY='winamp_api_sub_meta_v1';   /* 订阅地址/上次同步时间/清单版本 */
 let subChecker=null;
 async function fetchText(url){
-  /* 订阅清单常放在 raw.githubusercontent.com（国内容易连不上）。
+  /* 订阅清单常放在代码托管站的 raw 直链（国内容易连不上）。
      原来靠公共代理兜底，代理全失效后改为直连重试一次：调用方已备了 jsdelivr 镜像做备份地址。 */
   for(let i=0;i<2;i++){
     try{
@@ -397,16 +397,16 @@ async function syncFromList(list, opts){
   renderSrcState();
   return {added:added.length, removed:removed.length, alive:alive, targets:targets.length, first:first};
 }
-/* 社区源：清单托管在 GitHub 仓库（Actions 机器人每 6 小时巡检），jsDelivr CDN 国内可达 */
+/* 社区源：清单托管在 Gitee 仓库（GitHub 账号封禁后 Actions 巡检停摆，已整体迁到 Gitee）。
+   Gitee 内容 API 带 ACAO:* 可跨域，正文是 base64，统一走 giteeFileText 解开。 */
 const COMMUNITY_FEEDS=[
-  'https://cdn.jsdelivr.net/gh/asirshop/winamper-player@main/sources.json',
-  'https://raw.githubusercontent.com/asirshop/winamper-player/main/sources.json'
+  'https://gitee.com/api/v5/repos/siwey/winamper-player/contents/sources.json'
 ];
 $('btnCommunitySrc').addEventListener('click',async function(){
   const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='启用中…';
   let txt=null, used='';
   for(const u of COMMUNITY_FEEDS){
-    txt=await fetchText(u);
+    txt=await giteeFileText(u,9000);
     if(txt!=null){ used=u; break; }
   }
   btn.disabled=old; btn.textContent='启用社区源';

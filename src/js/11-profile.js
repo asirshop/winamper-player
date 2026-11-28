@@ -302,7 +302,8 @@ if($('pgHelpBtn')) $('pgHelpBtn').addEventListener('click',function(){
     cu.onclick=function(){ $('helpMask').classList.remove('show'); openVerDlg(); checkUpdateManual(); };
   }
 });
-/* 反馈链接：按当前界面语言生成对应的 Issue 模板（用户点开就已填好设备与版本） */
+/* 反馈链接：指向 Gitee Issues 列表（Gitee 的 /issues/new 需登录且不支持 URL 预填参数，
+   故统一跳列表页；设备与版本信息仍拼在 URL 上，方便手动粘贴到留言里） */
 function refreshFbLinks(){
   var a=$('fbIssue'); if(!a) return;
   var isEn=(typeof window.__wmLang==='function')?window.__wmLang()==='en':false;
@@ -312,10 +313,10 @@ function refreshFbLinks(){
   var ua=navigator.userAgent||'';
   if(isEn){
     var body='### What happened\n\n\n### What did you expect\n\n\n### Steps to reproduce\n1. \n2. \n\n### Environment\n- Player version: v'+v+'\n- Platform: '+(/Android/i.test(ua)?'Android':(/iPhone|iPad/i.test(ua)?'iOS':(/Mac/i.test(ua)?'macOS':(/Win/i.test(ua)?'Windows':'Other'))))+(/WinamperApp|Capacitor/i.test(ua)?' (APK)':' (Web)')+'\n- Browser: '+navigator.userAgent.replace(/\s+/g,' ').slice(0,120)+'\n';
-    a.href='https://github.com/asirshop/winamper-player/issues/new?labels=feedback&title='+encodeURIComponent('[Feedback] ')+'&body='+encodeURIComponent(body);
+    a.href='https://gitee.com/siwey/winamper-player/issues';
   }else{
     var body2='### 问题描述\n\n\n### 期望的效果\n\n\n### 复现步骤\n1. \n2. \n\n### 运行环境\n- 播放器版本：v'+v+'\n- 平台：'+(/Android/i.test(ua)?'Android':(/iPhone|iPad/i.test(ua)?'iOS':(/Mac/i.test(ua)?'macOS':(/Win/i.test(ua)?'Windows':'其他'))))+(/WinamperApp|Capacitor/i.test(ua)?'（APK 版）':'（网页版）')+'\n- 浏览器：'+navigator.userAgent.replace(/\s+/g,' ').slice(0,120)+'\n';
-    a.href='https://github.com/asirshop/winamper-player/issues/new?labels=feedback&title='+encodeURIComponent('[反馈] ')+'&body='+encodeURIComponent(body2);
+    a.href='https://gitee.com/siwey/winamper-player/issues';
   }
 }
 if(document.getElementById('helpMask')) refreshFbLinks();
@@ -336,7 +337,7 @@ paintUpdChannel();
 if($('btnCopyLink')) $('btnCopyLink').addEventListener('click',function(){
   var isEn=(typeof window.__wmLang==='function')&&window.__wmLang()==='en';
   var v=(updInfo&&updInfo.version)?updInfo.version:APP_VER;
-  var url='https://github.com/asirshop/winamper-player/releases/download/v'+v+'/winamper-gold-v'+v+'.apk';
+  var url='https://gitee.com/siwey/winamper-player/releases/download/v'+v+'/winamper-gold-v'+v+'.apk';
   var ok=function(){ toast(isEn?'Download link copied':'下载链接已复制，粘贴到浏览器地址栏即可下载','ok'); };
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(ok).catch(function(){ window.prompt('复制下面这条链接：',url); });

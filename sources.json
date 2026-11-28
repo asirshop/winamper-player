@@ -1,6 +1,6 @@
 {
-  "desc": "WINAMPER 金玉版 · 社区接口源清单。由 GitHub Actions 机器人每 6 小时自动巡检：能用的标记 alive=true 并排在前面，失效的标记 alive=false，播放器拉取后会自动探测并优先使用可用源。欢迎通过 Issues 推荐新接口。",
-  "updatedAt": "2026-11-08",
+  "desc": "WINAMPER 金玉版 · 社区接口源清单。托管在 Gitee 仓库（GitHub 账号封禁后 Actions 巡检停摆，已迁至 Gitee），由播放器拉取后自动探测、可用源优先。欢迎在 Gitee Issues 推荐新接口。",
+  "updatedAt": "2026-11-28",
   "sources": [
     {
       "name": "GDstudio",

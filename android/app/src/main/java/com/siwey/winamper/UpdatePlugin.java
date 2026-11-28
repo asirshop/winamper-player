@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 「一键更新」插件：
- *   checkLatest()      —— 查 GitHub 最新 Release（版本号 + APK 下载地址 + 更新说明）
+ *   checkLatest()      —— 查 Gitee 最新 Release（版本号 + APK 下载地址 + 更新说明）
  *   downloadAndInstall —— 下载 APK 到应用专属目录（带进度回调），完成后拉起系统安装器
  *
  * 说明：下载走应用自己的网络栈（不走 WebView），能拿到真实进度；
@@ -29,8 +29,10 @@ import java.nio.charset.StandardCharsets;
 @CapacitorPlugin(name = "UpdatePlugin")
 public class UpdatePlugin extends Plugin {
 
+    /* GitHub 账号封禁后改用 Gitee 公开 API，字段 tag_name/body/assets 与 GitHub 一致，解析逻辑不变。
+       公开仓库无需 token，响应带 ACAO:*，原生层直连也不受跨域限制。 */
     private static final String API_LATEST =
-            "https://api.github.com/repos/asirshop/winamper-player/releases/latest";
+            "https://gitee.com/api/v5/repos/siwey/winamper-player/releases/latest";
 
     @PluginMethod
     public void checkLatest(final PluginCall call) {
@@ -41,7 +43,7 @@ public class UpdatePlugin extends Plugin {
                     c = (HttpURLConnection) new URL(API_LATEST).openConnection();
                     c.setConnectTimeout(10000);
                     c.setReadTimeout(15000);
-                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setRequestProperty("Accept", "application/json");
                     c.setRequestProperty("User-Agent", "winamper-player");
                     int code = c.getResponseCode();
                     if (code != 200) throw new Exception("HTTP " + code);
@@ -140,7 +142,7 @@ public class UpdatePlugin extends Plugin {
         try { getContext().startActivity(it); } catch (Throwable ignored) {}
     }
 
-    /** 极简 JSON 字符串取值（只用于 GitHub API 响应，够用且不引依赖）。 */
+    /** 极简 JSON 字符串取值（只用于 Gitee Release API 响应，够用且不引依赖）。 */
     private static String jsonStr(String body, String key) {
         int k = body.indexOf("\"" + key + "\"");
         if (k < 0) return null;

@@ -1,0 +1,25 @@
+# Gitee Go 定时抓榜：每天两次抓公开榜单生成 charts.json 写回仓库。
+# 与 GitHub Actions 的 charts.yml 等价，供 GitHub 封禁期间用 Gitee Go 顶上。
+version: '1.0'
+name: fetch-charts
+displayName: 榜单数据刷新（每天两次）
+triggers:
+  schedule:
+    - cron: '0 23 9,21 * * ?'   # 每天 09:23 / 21:23（北京时间）
+stages:
+  - name: fetch
+    displayName: 抓取并回写
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@python
+        name: fetch_charts
+        displayName: 抓取榜单并写回
+        pythonVersion: '3.11'
+        commands:
+          - python3 tools/fetch_charts.py charts.json
+          - git config user.name "winamper-bot"
+          - git config user.email "bot@gitee.com"
+          - git add charts.json
+          - git diff --cached --quiet || git commit -m "charts: refresh"
+          - git push origin main || true

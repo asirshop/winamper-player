@@ -1,9 +1,13 @@
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.17';
-const APP_CODE = 108;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.18';
+const APP_CODE = 109;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.18', code:109, date:'2026-11-28', notes:[
+    'GitHub 账号封禁后，反馈、下载、检查更新、社区源清单与榜单兜底地址全部迁至 Gitee：APK 更新改走 Gitee 公开 API，浏览器端文件走 Gitee 内容 API（自带跨域）。',
+    '社区源巡检与榜单抓取的 Gitee Go 流水线配置已备好，实名开通流水线后即可定时自动更新。'
+  ]},
   { v:'1.9.17', code:108, date:'2026-11-28', notes:[
     '粘贴自定义接口地址时，若地址里带 ? 参数会当场弹出提示：只需填到 .php 或域名根，删掉 ? 及后面的参数，避免拼参出错却搜不到歌。'
   ]},
@@ -318,9 +322,6 @@ const CHANGELOG = [
   { v:'1.3.14', code:19, date:'2026-11-03', notes:[
     '页脚改为两排居中显示：第一排播放器名称+版本号，第二排「用爱发电 · 免费无广告 · By Siwey」。'
   ]},
-  { v:'1.3.12', code:17, date:'2026-11-03', notes:[
-    '删除「绿色免安装」等已不符合现状的说明文字。'
-  ]},
   { v:'1.3.11', code:16, date:'2026-11-03', notes:[
     '移除用户资料页里无效的「选择文件夹」按钮（安卓 WebView 不支持该能力，点了没反应）；导出/导入歌单仍可正常使用系统另存为与文件选择器。'
   ]},
@@ -392,9 +393,9 @@ $('verMask').addEventListener('click',e=>{ if(e.target===$('verMask')) $('verMas
 const UPD_KEY='winamper_update_feed';       /* 更新清单地址（可选，留空则不联网检查） */
 const UPD_LAST='winamper_update_last';      /* 上次检查时间 */
 const UPD_CH='winamper_update_channel';     /* 更新通道：stable / beta */
-/* 测试版的「最新版本」清单：随测试版网页一起部署，APK 与网页版通用。
-   比 GitHub API 稳（不受限流影响），且带 versionCode，beta 后缀不会比错大小。 */
-const UPD_BETA_JSON='https://asirshop.github.io/winamper-player/beta/update.json';
+/* 测试版的「最新版本」清单：托管在 Gitee 仓库（GitHub 账号封禁后 Pages 已 404），APK 与网页版通用。
+   Gitee 内容 API 带 ACAO:* 可跨域、正文 base64，用 giteeFileText 解开；带 versionCode，比较不受 beta 后缀影响。 */
+const UPD_BETA_JSON='https://gitee.com/api/v5/repos/siwey/winamper-player/contents/update.json';
 let updInfo=null;
 
 function isBetaVer(v){ return /-beta\d*$/i.test(String(v||'')); }
@@ -426,10 +427,8 @@ function updUpdPlugin(){ const cap=window.Capacitor; return (cap&&cap.isNativePl
 async function fetchBetaUpdate(manual){
   let j=null;
   try{
-    const c=new AbortController(); const t=setTimeout(function(){ c.abort(); }, 9000);
-    const r=await fetch(UPD_BETA_JSON+'?t='+Date.now(),{cache:'no-store',signal:c.signal});
-    clearTimeout(t);
-    if(r.ok) j=await r.json();
+    const txt=await giteeFileText(UPD_BETA_JSON,9000);
+    if(txt) j=JSON.parse(txt);
   }catch(e){}
   if(!j || !j.url){
     if(manual) showUpdResult('检查更新失败','无法连接测试版更新服务器。\n稍后再试，或把更新通道切回「正式版」。');
@@ -457,7 +456,7 @@ async function fetchUpdateInfo(manual){
   }
   const feed=updFeedUrl();
   const up=updUpdPlugin();
-  /* APK 内：优先直接问 GitHub 最新 Release，无需用户配置清单 */
+  /* APK 内：优先直接问 Gitee 最新 Release，无需用户配置清单 */
   if(up){
     try{
       const r=await up.checkLatest();
@@ -478,7 +477,7 @@ async function fetchUpdateInfo(manual){
       if(manual) showUpdResult('已是最新版本 v'+APP_VER,'当前没有可用的更新。');
       return null;
     }catch(e){
-      /* GitHub 不通时回退到用户配置的清单地址；都没有再报错 */
+      /* Gitee 不通时回退到用户配置的清单地址；都没有再报错 */
       if(!feed){
         if(manual) showUpdResult('检查更新失败','无法连接更新服务器：'+((e&&e.message)||e)+'\n稍后再试，或继续用当前版本。');
         return null;
@@ -555,7 +554,7 @@ async function doUpdate(){
       });
       errCb=await up.addListener('error',function(e){
         const m=(e&&(e.message!=null?e.message:e.data&&e.data.message))||'未知错误';
-        setMsg('更新失败：'+esc(String(m))+'<br>可稍后重试，或到 GitHub 下载。');
+        setMsg('更新失败：'+esc(String(m))+'<br>可稍后重试，或到 Gitee 仓库下载。');
         btn.disabled=false; btn.textContent='重试更新';
       });
       setMsg('已下载 0%');
@@ -603,7 +602,7 @@ function checkUpdateManual(){
   fetchUpdateInfo(true).then(info=>{ if(info) showUpdateBanner(info); });
 }
 
-/* 启动后自动静默检查一次（APK 内直接问 GitHub；网页版需设置过清单地址；距上次检查超过 6 小时才联网） */
+/* 启动后自动静默检查一次（APK 内直接问 Gitee；网页版需设置过清单地址；距上次检查超过 6 小时才联网） */
 function autoCheckUpdate(){
   if(!updUpdPlugin()&&!updFeedUrl()) return;
   let last=0;

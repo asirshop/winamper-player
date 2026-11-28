@@ -18,7 +18,7 @@ from datetime import date
 PATH = sys.argv[1] if len(sys.argv) > 1 else 'sources.json'
 TEST_ID = '186016'                      # 周杰伦《晴天》（兜底 id）
 TEST_KEYWORD = '晴天'                    # 动态搜索关键词（优先用搜索结果里的 id）
-UA = 'winamper-probe/1.0 (github-actions; winamper-player)'
+UA = 'winamper-probe/1.0 (ci; winamper-player)'
 TIMEOUT = 12
 
 
