@@ -301,6 +301,12 @@ $('btnAddApis').addEventListener('click',async function(){
   const ta=$('apiListImport'), base=$('apiBase');
   const lines=String((ta&&ta.value)||'').split(/[\n\r,;]+/).concat([String((base&&base.value)||'')])
     .map(function(x){ return x.trim(); }).filter(Boolean);
+  /* v1.9.17：带 ? 的完整调用链接是最常见的填错方式——播放器会在地址后自动接 ?types=...，
+     第二个 ? 会把参数拼坏（HTTP 仍 200 但返回的是网页不是数据）。当场点明错在哪。 */
+  const badQ=lines.filter(function(u){ return /[?&]/.test(u); });
+  if(badQ.length){
+    toast('检测到 '+badQ.length+' 个地址带 ? 参数（如 '+badQ[0].slice(0,38)+'…）：请只填到 .php 或域名根，删掉 ? 及后面的参数，否则播放器拼参数时会出错、搜不到歌','warn');
+  }
   const added=[];
   lines.forEach(function(u){ const s=pushCustom(u); if(s) added.push(s); });
   if(!added.length){ toast('没有可添加的新地址：需以 http(s):// 开头，且不能与已有接口重复','warn'); return; }
