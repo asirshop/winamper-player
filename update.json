@@ -1,10 +1,10 @@
 {
-  "version": "1.9.19",
-  "code": 110,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.19/winamper-gold-v1.9.19.apk",
+  "version": "1.9.20",
+  "code": 111,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.20/winamper-gold-v1.9.20.apk",
   "notes": [
-    "新增网络电台：13 个实测可用的 MP3 直播台，点开即播，不受音乐接口失效影响",
-    "修复失效音乐源：GDstudio 下线，换成祈杰+清羽两个实测可用源",
-    "退出键移到标题栏右上角，空位放网络电台键"
+    "界面微调：网络电台键撑满第三排剩余宽度，整行铺满、更美观",
+    "网络电台：13 个实测可用 MP3 直播台，点开即播，不受音乐接口失效影响",
+    "音乐源修复：GDstudio 下线，换成祈杰+清羽两个实测可用源"
   ]
 }

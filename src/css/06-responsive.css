@@ -61,6 +61,8 @@
   .top-nav .lang-sel{ width:78px; font-size:10px; padding-left:4px; } /* 加宽：右侧文字不再被箭头压住 */
   .titlebar .actions button{ font-size:11px; padding:7px 2px; gap:0; white-space:nowrap; justify-content:center; }
   .titlebar .actions button .ic{ display:none; }        /* 收图标换横向空间 */
+  /* 电台键改叫「网络电台」并吃掉整行剩余宽度，让这一行刚好铺满、更美观 */
+  html .titlebar .actions #btnRadio{ flex:1 1 auto; }
   .titlebar .skin-box .skin-label{ display:none; }
   .titlebar .skin-box select{ font-size:11px; }
   .tb-user .user-btn{ font-size:11px; padding:6px; }
