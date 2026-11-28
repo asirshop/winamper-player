@@ -1,9 +1,10 @@
 {
-  "version": "1.9.17",
-  "code": 108,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.17/winamper-gold-v1.9.17.apk",
+  "version": "1.9.18",
+  "code": 109,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.18/winamper-gold-v1.9.18.apk",
   "notes": [
-    "自定义源地址带 ? 参数时当场提示正确填法",
-    "反馈、下载、更新与社区源清单已全部迁至 Gitee"
+    "全站迁 Gitee：反馈、下载、检查更新、社区源与榜单兜底",
+    "APK 更新改走 Gitee 公开 API，浏览器端走 Gitee 内容 API",
+    "社区源巡检与榜单抓取的 Gitee Go 流水线已备好"
   ]
 }
