@@ -120,6 +120,7 @@ function loadSources(){
   try{ const v=localStorage.getItem(SRC_KEY); if(v&&srcById(v)) curSrcId=v; }catch(e){}
   if(!curSrcId) curSrcId=SOURCES[0].id;
   try{ const u=localStorage.getItem(SUB_KEY); if(u&&$('apiSubUrl')) $('apiSubUrl').value=u; }catch(e){}
+  loadLx(); renderLxState();
 }
 function renderSrcState(){
   const box=$('apiSrcState'); if(!box) return;
@@ -253,6 +254,91 @@ const QUALITY_MAP={ auto:'', '128':'128', '192':'192', '320':'320', sq:'999', hq
 function netQuality(){ try{ const c=navigator.connection; if(c){ const et=(c.effectiveType||'').toLowerCase(); if(c.saveData) return '128'; if(/2g|3g/.test(et)) return '128'; if(et==='4g') return '320'; } }catch(e){} return '320'; }
 function effQuality(){ return (state.quality&&state.quality!=='auto')?state.quality:netQuality(); }
 async function gdPlayQ(id,q){ const r=await srcPlay(curSrc(),id,q); return r?r.url:null; }
+/* ===== lx-music 音源（解析式导入，不执行 .js 代码） =====
+   用户导入星海这类 lx 音源脚本，我们只从文本里「读」出后端域名，绝不用 eval/new Function
+   执行来路不明的代码。导入的后端仅在常规接口取链失败时兜底：把歌名/歌手/songmid 交给
+   后端 /lx/api/ 换一个直链。后端 CORS 全开、简单请求即可，不带自定义头（带 X-Token 会
+   触发预检 405，浏览器直接挂）。 */
+const LX_KEY='winamp_lx_api_v1';
+let lxBase='';
+function loadLx(){
+  try{ lxBase=localStorage.getItem(LX_KEY)||''; }catch(e){ lxBase=''; }
+}
+function saveLx(){
+  try{ if(lxBase) localStorage.setItem(LX_KEY,lxBase); else localStorage.removeItem(LX_KEY); }catch(e){}
+}
+/* 从 .js 脚本文本或 URL 里提取后端根地址。只做字符串解析。
+   星海脚本里形如 domains.primary:'yy.zddyr.top' 与 paths.backend:'/lx/api/'，
+   这里兼容几种常见写法；提不出就返回 null，让上层提示。 */
+function parseLxBase(txt){
+  txt=String(txt||'');
+  let host='', path='/lx/api/';
+  /* 优先：明写的域名+路径配置 */
+  let m=txt.match(/primary\s*:\s*['"]([\w.-]+)['"]/i) || txt.match(/domain\s*:\s*['"]([\w.-]+)['"]/i)
+       || txt.match(/api(?:Host|Domain)?\s*[:=]\s*['"](https?:\/\/[\w.-]+)/i);
+  if(m) host=m[1];
+  if(!host){
+    /* 退而求其次：文本里出现的第一个 lx 后端域名 */
+    m=txt.match(/(?:https?:\/\/)?([\w-]+\.[\w.-]+)\/lx\/api/i);
+    if(m) host=m[1];
+  }
+  if(!host) return null;
+  const pm=txt.match(/backend\s*:\s*['"]([^'"]*\/lx\/api\/?[^'"]*)['"]/i);
+  if(pm) path=pm[1];
+  host=host.replace(/^https?:\/\//i,'').replace(/\/.*$/,'');
+  if(!/^[\w.-]+\.[a-z]{2,}$/i.test(host)) return null;
+  path='/'+String(path).replace(/^\/+/,'');
+  if(!/\/lx\/api\/?$/.test(path)) path='/lx/api/';
+  return 'https://'+host+path;
+}
+/* 用 lx 后端把一首歌换成直链；name/art/songmid 都从 track 上来。
+   quality 不写死 high：实测未授信时一律降 320k，写 flac/master 也拿不到，反而显慢。 */
+async function lxResolve(tr, want){
+  if(!lxBase||!tr||!tr.meta||!tr.meta.id) return null;
+  const qMap={ auto:'320k','128':'128k','192':'192k','320':'320k', sq:'flac', hq:'320k' };
+  const q=qMap[want]||'320k';
+  const params='source=wy&name='+encodeURIComponent(tr.name||'')
+    +'&singer='+encodeURIComponent(tr.art||'')
+    +'&songmid='+encodeURIComponent(tr.meta.id)
+    +'&quality='+encodeURIComponent(q);
+  const j=await apiJson(lxBase+'?'+params);
+  if(j&&j.code===200&&j.url) return {url:j.url, exact:false};
+  return null;
+}
+function renderLxState(){
+  const box=$('lxState'); if(!box) return;
+  box.textContent = lxBase ? ('已导入 lx 后端：'+lxBase+'\n（仅在常规接口取链失败时兜底；不执行任何脚本代码）')
+                           : '未导入 lx 音源。';
+}
+/* 导入：优先把输入当网址直接抓回文本再解析；抓不到就把输入本身当脚本文本解析。 */
+$('btnLxImport').addEventListener('click',async function(){
+  const inp=$('lxImport'); const raw=String((inp&&inp.value)||'').trim();
+  if(!raw){ toast('请先粘贴 .js 文件的网址或内容','warn'); return; }
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='解析中…';
+  let txt=raw;
+  if(/^https?:\/\/\S+$/i.test(raw)){
+    /* 输入本身就是后端地址（含 /lx/api）→ 直接采用，别去 fetch 它（抓回来的是 JSON，反而解析不出） */
+    const direct=raw.replace(/\/+$/,'');
+    if(/\/lx\/api/i.test(direct)){
+      lxBase=direct+'/'; saveLx(); renderLxState();
+      btn.disabled=old; btn.textContent='导入 lx 音源'; toast('已导入 lx 后端：'+lxBase,'ok');
+      if(inp) inp.value=''; return;
+    }
+    /* 否则当作 .js 文件网址，抓回文本内容再解析 */
+    const got=await fetchText(raw);
+    if(got) txt=got;
+  }
+  const base=parseLxBase(txt);
+  btn.disabled=old; btn.textContent='导入 lx 音源';
+  if(!base){ toast('没能从内容里识别出后端地址。请确认这是 lx 音源脚本，或直接填后端地址（含 /lx/api/）','err'); return; }
+  lxBase=base; saveLx(); renderLxState();
+  toast('已导入 lx 后端：'+base+'（不执行脚本，仅取链兜底）','ok');
+  if(inp) inp.value='';
+});
+$('btnLxClear').addEventListener('click',function(){
+  lxBase=''; saveLx(); renderLxState(); toast('已清除导入的 lx 音源');
+});
+
 async function resolveOnlineUrl(tr, cancelled){
   const id=tr&&tr.meta&&tr.meta.id; const want=effQuality(); const url0=(tr&&tr.url)||'';
   if(!id) return {url:url0, hit:true};
@@ -269,6 +355,14 @@ async function resolveOnlineUrl(tr, cancelled){
         tr.url=r.url;
         return {url:r.url, hit: r.exact || !(want&&want!=='auto')};
       }
+    }catch(e){}
+  }
+  /* 常规接口都给不出可用直链时，最后试用户导入的 lx 后端（若有）。
+     不走 SOURCES 候选池，因为 lx 只取链、不搜索。 */
+  if(lxBase){
+    try{
+      const r=await lxResolve(tr,want);
+      if(r&&r.url) return {url:r.url, hit:true};
     }catch(e){}
   }
   return {url:url0, hit:true};

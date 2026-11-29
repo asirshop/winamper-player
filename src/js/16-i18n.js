@@ -21,7 +21,9 @@
   "10 段专业均衡器（31Hz ~ 16kHz），范围 −12 ~ +12 dB。曲线为实时频响示意；预设按钮立刻套用，拖动任意滑块自动切到「自定义」。EQ 提升较多时前级会自动预降，避免爆音。":"10-band EQ (31Hz ~ 16kHz), ±12 dB. The curve is a live response preview; presets apply instantly, and dragging any slider switches to \"Custom\". Preamp auto-dips on large boosts to avoid clipping.",
   "爵士":"Jazz","影院":"Cinema","柔和":"Soft","响度":"Loudness",
   "霓虹":"Neon","极光":"Aurora","星环":"Ring","烈焰":"Flame","星粒":"Stardust",
-  "自动换源搜索":"Auto Switch Source","API源":"API Sources","检查更新":"Check Updates","检查有没有新版本；发现新版可一键下载安装，歌单和数据都会保留。":"Check for a newer version. If found, download and install it in one tap — playlists and data are kept.",
+  "自动换源搜索":"Auto Switch Source","API源":"API Sources","检查更新":"Check Updates",
+  /* v1.9.21 lx 音源导入（只解析后端地址，不执行脚本） */
+  "导入 lx 音源":"Import lx source","清除 lx":"Clear lx","解析中…":"Parsing…","检查有没有新版本；发现新版可一键下载安装，歌单和数据都会保留。":"Check for a newer version. If found, download and install it in one tap — playlists and data are kept.",
   "订阅：未设置（填地址后可自动检查更新）":"Feed: not set (add a URL to auto-update)",
   "展开歌词 ▾":"Expand Lyrics ▾","在线搜索匹配歌词":"Search Lyrics Online",
   "歌单":"Playlist","❤ 收藏":"♥ Favs","最近播放":"Recent",
