@@ -323,7 +323,8 @@ function renderLxState(){
   const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
   const metaTxt=(typeof lxMetaText==='function')?lxMetaText():'';
   if(metaTxt){
-    box.textContent=metaTxt+(lxBase?'\n后端兜底：'+lxBase:'')+'\n（沙箱隔离运行；取链失败自动回退内置源）';
+    box.textContent=metaTxt+(lxBase?'\n后端兜底：'+lxBase:'')
+      +(meta&&meta.sandbox?'\n（沙箱隔离运行；取链失败自动回退内置源）':'');
   }else if(lxBase){
     box.textContent='已导入 lx 后端：'+lxBase+'\n（未装载脚本，仅在常规接口取链失败时按后端取链兜底）';
   }else{
@@ -339,9 +340,9 @@ async function lxImportText(txt,label){
   let meta=null;
   try{ meta=await lxLoadScript(txt); }catch(e){}
   renderLxState();
-  if(meta) toast('已装载并提炼：'+meta.name+(meta.version?' '+meta.version:''),'ok');
-  else if(base) toast('已导入 lx 后端：'+base+'（脚本未能在沙箱跑起，已按后端取链兜底）','ok');
-  else toast('没能识别这段内容：既读不出后端地址，也无法在沙箱装载。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
+  if(meta) toast((meta.sandbox?'已装载并提炼：':'已识别：')+meta.name+(meta.version?' '+meta.version:'')+(meta.sandbox?'':'（静态提炼）'),'ok');
+  else if(base) toast('已导入 lx 后端：'+base+'（取链走后端兜底）','ok');
+  else toast('没能识别这段内容：既读不出后端地址，也读不出音源信息。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
   return !!(meta||base);
 }
 /* 导入按钮：网址→抓文本；后端地址→直接采用；脚本文本→交给统一入口。 */

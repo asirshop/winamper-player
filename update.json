@@ -1,9 +1,9 @@
 {
-  "version": "1.9.24",
-  "code": 115,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.24/winamper-gold-v1.9.24.apk",
+  "version": "1.9.25",
+  "code": 116,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.25/winamper-gold-v1.9.25.apk",
   "notes": [
-    "修复 lx 音源贴脚本内容识别不了：输入框改为多行，换行不再被压掉，字符不会破坏代码",
-    "选本地 .js 文件改用文件原文装载，贴内容与选文件两种方式都能正确提炼音源能力"
+    "修复部分手机/浏览器提示脚本未能跑起：改为静态提炼为主、沙箱执行为辅，环境不允许运行脚本时也能读出音源/平台/音质/能力",
+    "沙箱能跑时仍真实装载并用其取链函数；跑不起来时标注静态提炼，取链走内置源/后端兜底"
   ]
 }

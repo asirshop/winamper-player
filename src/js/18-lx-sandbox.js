@@ -176,27 +176,67 @@ function lxReadHeader(code){
   m=String(code||'').match(/@description\s+(\S[^\n\r]*)/i);if(m) h.desc=m[1].trim();
   return h;
 }
-/* 吃进脚本文本 → 沙箱执行 → 提炼能力。返回 Promise<meta|null>。失败不抛，交给回退。 */
+/* 纯文本静态分析：不执行任何代码，也能从脚本里读出音源/平台/音质/能力。
+   这是「智能提炼」的可靠基线——沙箱在部分浏览器（手机 WebView / 禁 blob Worker）跑不起来时，
+   照样能给出完整提炼结果，绝不让用户只看到「脚本未能跑起」。 */
+function lxStaticAnalyze(code){
+  code=String(code||'');
+  if(!code) return null;
+  var hd=lxReadHeader(code);
+  var platforms={}, quals={}, actions={};
+  /* 平台中文名：只从明确的『名称映射对象』里取，避免把错误提示等中文串误当成平台。
+     优先匹配 PLATFORM_NAMES / SOURCE_NAMES / PLATFORM_MAP = {...}，其次匹配 @description 里的平台枚举。 */
+  var block=code.match(/(?:PLATFORM_NAMES?|SOURCE_NAMES?|PLATFORM_MAP|PLATFORMS)\s*=\s*\{([\s\S]*?)\}/i);
+  var pool=block?block[1]:'';
+  var re=/['"]([^'"]*[\u4e00-\u9fa5][^'"]*)['"]/g, m, n=0;
+  while((m=re.exec(pool)) && n<30){ var p=m[1].trim(); if(p.length<=12){ platforms[p]=1; n++; } }
+  /* 若映射块没抓到，退回 @description 里「网易、QQ…」这类枚举也不稳妥，宁可不显示平台，也不塞噪声 */
+  /* 音质字面量 */
+  ['128k','192k','256k','320k','flac','hires','hi-res','atmos','atmos_plus','master','spatial','sq','hq','lossless','normal','exhigh'].forEach(function(q){
+    if(new RegExp("['\"]"+q.replace('-','\\-')+"['\"]",'i').test(code)) quals[q]=1;
+  });
+  /* 能力：musicUrl/lyric/pic/search 等 action 名 */
+  ['musicUrl','lyric','pic','search','url','lrc','cover','album','songlist','download'].forEach(function(a){
+    if(new RegExp("['\"]"+a+"['\"]").test(code)) actions[a]=1;
+  });
+  var pl=Object.keys(platforms);
+  if(!hd.name && !pl.length && !Object.keys(quals).length && !Object.keys(actions).length) return null;
+  return {
+    name:hd.name||'lx 音源', version:hd.version||'', desc:hd.desc||'',
+    platforms:pl, qualities:Object.keys(quals), actions:Object.keys(actions),
+    sources:{}, sandbox:false
+  };
+}
+/* 吃进脚本文本 → 先静态提炼（永远可靠），再尝试沙箱执行增强取链能力。
+   返回 Promise<meta>：meta.sandbox=true 表示脚本真的跑起来了（可取链），false 表示仅静态提炼。 */
 function lxLoadScript(code){
   code=String(code||'');
   if(!code) return Promise.resolve(null);
+  var base=lxStaticAnalyze(code);                    /* 基线：静态分析，不依赖沙箱 */
+  if(!base) return Promise.resolve(null);             /* 连静态都读不出 → 不是 lx 脚本 */
+  base.name=base.name||'lx 音源';
   var w=lxInitWorker();
-  if(!w) return Promise.resolve(null);               /* blob Worker 不可用 → 回退旧解析式 */
-  lxKillWorker(); w=lxInitWorker(); if(!w) return Promise.resolve(null);  /* 重新加载：先清掉旧脚本 handler */
+  if(!w){ lxMeta=base; try{ localStorage.setItem(LX_SCRIPT_KEY,code); }catch(e){} return Promise.resolve(base); } /* 无沙箱：保留静态结果 */
+  lxKillWorker(); w=lxInitWorker(); if(!w){ lxMeta=base; return Promise.resolve(base); }
   return new Promise(function(resolve){
     var done=false;
-    var timer=setTimeout(function(){ if(!done){ done=true; lxLoadResolve=null; lxKillWorker(); resolve(null); } },7000);
-    lxLoadResolve=function(meta){
+    function finish(meta){
       if(done) return; done=true; clearTimeout(timer);
-      if(!meta){ lxKillWorker(); resolve(null); return; }
-      var hd=lxReadHeader(code);
-      meta.name=hd.name||'lx 音源'; meta.version=hd.version||''; meta.desc=hd.desc||'';
-      lxMeta=meta;
+      if(meta){                                        /* 沙箱真跑起来了：用真实 sources 覆盖能力 */
+        var hd=lxReadHeader(code);
+        meta.name=hd.name||meta.name||'lx 音源'; meta.version=hd.version||meta.version||'';
+        meta.desc=hd.desc||meta.desc||''; meta.sandbox=true;
+        lxMeta=meta;
+      }else{
+        lxMeta=base;                                   /* 沙箱失败：静态提炼兜底，仍算装载成功 */
+      }
       try{ localStorage.setItem(LX_SCRIPT_KEY,code); }catch(e){}
-      resolve(meta);
-    };
+      resolve(lxMeta);
+    }
+    var timer=setTimeout(function(){ finish(null); },7000);
+    lxLoadResolve=function(meta){ finish(meta); };
     try{ w.postMessage({cmd:'load',code:code}); }
-    catch(e){ clearTimeout(timer); done=true; lxLoadResolve=null; resolve(null); }
+    catch(e){ finish(null); }
   });
 }
 /* 调沙箱里提炼出的取链函数：action = musicUrl|lyric|pic，source = wy/tx/kg... */
@@ -221,6 +261,8 @@ function lxMetaText(){
   var p=(lxMeta.platforms||[]).join('、');
   var q=(lxMeta.qualities||[]).slice(0,8).join('/');
   var a=(lxMeta.actions||[]).map(function(x){ return x==='musicUrl'?'取链':x==='lyric'?'歌词':x==='pic'?'封面':x; }).join('、');
-  return '已装载并提炼：'+(lxMeta.name||'lx 音源')+(lxMeta.version?' '+lxMeta.version:'')
-       +(p?'\n平台：'+p:'')+(q?'\n音质：'+q:'')+(a?'\n能力：'+a:'');
+  var head=lxMeta.sandbox?'已装载并提炼':'已识别（静态提炼）';
+  return head+'：'+(lxMeta.name||'lx 音源')+(lxMeta.version?' '+lxMeta.version:'')
+       +(p?'\n平台：'+p:'')+(q?'\n音质：'+q:'')+(a?'\n能力：'+a:'')
+       +(lxMeta.sandbox?'':'\n（当前环境未能运行脚本，已静态读出以上能力；取链走内置源 / 后端兜底）');
 }
