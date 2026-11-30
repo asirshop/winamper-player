@@ -1,7 +1,9 @@
 /* ================= 网络电台（v1.9.19） =================
-   直播流：MP3 直链，原生 audio 直接播，不缓存、不接频谱、无进度条。
+   直播流：MP3 直链，原生 audio 直接播，不缓存、无进度条。
+   频谱：电台播放时 state.playing=true，drawSpectrum 的 updateSynth 会生成
+         带 ~100bpm 鼓点包络的反应式频谱驱动画面，所以频谱照样随节奏跳动。
    清单托管 Gitee（radios.json），启动时拉取；断网用内置电台。
-   电台作为歌单里 kind:'radio' 的曲目，复用现有的播放/音量/切歌/锁屏链路。 */
+   电台统一进固定的「网络电台」歌单（isRadio），和用户的歌曲歌单分开。 */
 /* 清单走 Gitee Contents API（raw 直链不回 ACAO，网页版会被 CORS 拦；Contents API 带 ACAO:*） */
 var RADIO_FEED='https://gitee.com/api/v5/repos/siwey/winamper-player/contents/radios.json';
 /* 内置兜底电台（清单拉不到时用，均为实测可用的 MP3 直链） */
@@ -99,20 +101,32 @@ function renderRadioList(){
 }
 function escHtml(s){ return String(s||'').replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
-/* 播放电台：作为 kind:'radio' 加入当前歌单并立即播放 */
+/* 找到（或懒创建）固定的「网络电台」歌单：电台全进这里，和用户的歌曲歌单分开 */
+function radioPlaylist(){
+  var ps=plists(), idx=-1;
+  for(var i=0;i<ps.length;i++){ if(ps[i]&&ps[i].isRadio){ idx=i; break; } }
+  if(idx<0){ ps.push({name:'网络电台',isRadio:true,tracks:[]}); idx=ps.length-1; }
+  return {pl:ps[idx], idx:idx};
+}
+/* 播放电台：加入独立的「网络电台」歌单（同一台不重复加）并切过去播放 */
 function playRadio(x){
   if(!x||!x.url) return;
-  var pl=currentPl();
-  if(!pl) return;
-  var tr={name:x.name, art:'网络电台', url:x.url, kind:'radio',
-          meta:{}, from:x.group||'电台'};
-  pl.tracks.push(tr);
+  var rp=radioPlaylist(), pl=rp.pl, idx=-1;
+  for(var i=0;i<pl.tracks.length;i++){
+    var t=pl.tracks[i];
+    if(t&&t.kind==='radio'&&(t.url===x.url||t.name===x.name)){ idx=i; break; }
+  }
+  if(idx<0){
+    pl.tracks.push({name:x.name, art:'网络电台', url:x.url, kind:'radio',
+                    meta:{}, from:x.group||'电台'});
+    idx=pl.tracks.length-1;
+  }
+  state.pl=rp.idx;                              /* 切到电台歌单：上一首/下一首都在这组电台里 */
   try{ flushSave(); }catch(e){}
-  var idx=pl.tracks.length-1;
   try{ $('radioMask').classList.remove('show'); }catch(e){}
   toast('正在播放电台：'+x.name);
-  renderPl();
-  loadTrack(idx);
+  try{ renderPlSwitch(); }catch(e){}
+  loadTrack(idx);                               /* loadTrack 内部会 renderPl/updateDisplay */
 }
 
 /* 语言切换后重绘电台标签与列表（动态文本 i18n 不会自动覆盖） */

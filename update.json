@@ -1,10 +1,10 @@
 {
-  "version": "1.9.21",
-  "code": 112,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.21/winamper-gold-v1.9.21.apk",
+  "version": "1.9.23",
+  "code": 114,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.23/winamper-gold-v1.9.23.apk",
   "notes": [
-    "新增导入 lx 音源：贴星海等 .js 的网址或内容，只读取后端地址、不执行脚本代码，取链失败时兜底",
-    "网络电台键改名并撑满整行（v1.9.20）",
-    "音乐源修复：GDstudio 下线，换成祈杰+清羽两个实测可用源"
+    "lx 音源导入升级为装载并提炼：可选本地 .js 文件，沙箱装载后自动提炼音源/平台/音质/能力",
+    "隔离沙箱运行，碰不到歌单和账号；失败自动回退后端兜底与内置源",
+    "file:// 等不支持沙箱的环境自动降级为解析式导入"
   ]
 }

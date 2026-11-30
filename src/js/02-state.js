@@ -19,13 +19,21 @@ let store={profiles:{},current:'访客'};
 let state={pl:0,track:-1,playing:false,cur:0,dur:0,vol:1,shuffle:true,repeat:1,fx:'flat',fxOn:true,eqCustom:null,preamp:0,spMode:'neon',opRetry:false,opSrc:'',quality:'auto'};
 
 function defaultProfile(){
-  return {plists:[{name:'默认歌单',tracks:[]}],lastPl:0,skin:'classic',vol:1,shuffle:true,repeat:1,
+  return {plists:[{name:'默认歌单',tracks:[]},{name:'网络电台',isRadio:true,tracks:[]}],lastPl:0,skin:'classic',vol:1,shuffle:true,repeat:1,
           fx:'flat',fxOn:true,eqCustom:null,preamp:0,favs:[],recent:[],sleepMin:0,spMode:'neon',avatar:''};
 }
 function ensureProfiles(){
   if(!store.profiles) store.profiles={};
   if(!Object.keys(store.profiles).length) store.profiles['访客']=defaultProfile();
   if(!store.profiles[store.current]) store.current=Object.keys(store.profiles)[0];
+  /* v1.9.22：给每个用户补一个固定的「网络电台」歌单（老存档迁移，已存在的跳过） */
+  Object.keys(store.profiles).forEach(function(k){
+    var p=store.profiles[k];
+    if(!Array.isArray(p.plists)||!p.plists.length) p.plists=[{name:'默认歌单',tracks:[]}];
+    if(!p.plists.some(function(pl){ return pl&&pl.isRadio; })){
+      p.plists.push({name:'网络电台',isRadio:true,tracks:[]});
+    }
+  });
 }
 function loadStore(){
   try{ const raw=localStorage.getItem(KEY); if(raw){ const p=JSON.parse(raw); if(p&&p.profiles) store=p; } }catch(e){}
@@ -37,7 +45,11 @@ function saveStore(){
     const copy=JSON.parse(JSON.stringify(store));
     for(const k in copy.profiles){
       /* v1.8.14：歌词不再进 localStorage（挪去 IndexedDB），歌单/收藏/最近播放落盘时统一摘掉 lrc */
-      copy.profiles[k].plists=(copy.profiles[k].plists||[]).map(pl=>({name:pl.name,tracks:stripLrcList((pl.tracks||[]).filter(t=>t.kind!=='local'))}));
+      copy.profiles[k].plists=(copy.profiles[k].plists||[]).map(pl=>{
+        const o={name:pl.name,tracks:stripLrcList((pl.tracks||[]).filter(t=>t.kind!=='local'))};
+        if(pl.isRadio) o.isRadio=true;                 /* 电台歌单标记必须落盘，否则刷新后失去「独立清单」身份 */
+        return o;
+      });
       copy.profiles[k].favs=stripLrcList(copy.profiles[k].favs);
       copy.profiles[k].recent=stripLrcList(copy.profiles[k].recent);
     }
@@ -77,7 +89,7 @@ function dataURLtoBlob(dataURL){
 function hydrateTracks(tracks){
   return (tracks||[]).map(t=>{
     const name=String(t.name||''), art=String(t.artist||t.art||''), time=String(t.time||'');
-    const kind=t.kind==='local'?'local':'online';
+    const kind=(t.kind==='local'||t.kind==='radio')?t.kind:'online';   /* 电台曲目刷新/导入后要保持 radio，不能再走在线搜索链路 */
     if(kind==='local'&&t.url&&t.url.indexOf('data:')===0){
       return {name,art,time,kind:'local',file:dataURLtoBlob(t.url),url:'',__b64:t.url};
     }
@@ -102,9 +114,10 @@ async function exportStore(){
     }
     dst.plists=(src.plists||[]).map(pl=>({
       name:pl.name,
+      ...(pl.isRadio?{isRadio:true}:{}),
       tracks:(pl.tracks||[]).map(t=>{
         const o={name:String(t.name||''),artist:String(t.art||t.artist||''),time:String(t.time||''),
-                 kind:t.kind==='local'?'local':'online',url:String(t.url||''),meta:t.meta||null,
+                 kind:(t.kind==='local'||t.kind==='radio')?t.kind:'online',url:String(t.url||''),meta:t.meta||null,
                  lrc:t.lrc?String(t.lrc):''};
         if(o.kind==='local'){
           if(typeof t.__b64==='string'){ o.url=t.__b64; }

@@ -406,7 +406,7 @@ function startOnline(url, tr){
   audioB.src=url;
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
   /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
-     直接出声即可，频谱走原生元素不接 Web Audio。 */
+     直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
   if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
   primeBlob(url, tr);
 }

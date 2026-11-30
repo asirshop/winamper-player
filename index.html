@@ -507,6 +507,8 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
   padding: 0 4px; flex: 0 0 auto; }
 .pl-row .pl-badge-local { font-size: 10px; color: var(--warn); border: 1px solid var(--warn); border-radius: 3px;
   padding: 0 4px; flex: 0 0 auto; }
+.pl-row .pl-badge-radio { font-size: 10px; color: var(--gold); border: 1px solid var(--gold-lo); border-radius: 3px;
+  padding: 0 4px; flex: 0 0 auto; }
 .pl-row .pl-name { flex: 1 1 auto; min-width: 0; color: var(--play-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-row .pl-art { color: var(--play-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .pl-row .pl-time { color: var(--play-dim); font-size: 11px; flex: 0 0 auto; }
@@ -906,6 +908,8 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
   .top-nav .lang-sel{ width:78px; font-size:10px; padding-left:4px; } /* 加宽：右侧文字不再被箭头压住 */
   .titlebar .actions button{ font-size:11px; padding:7px 2px; gap:0; white-space:nowrap; justify-content:center; }
   .titlebar .actions button .ic{ display:none; }        /* 收图标换横向空间 */
+  /* 电台键改叫「网络电台」并吃掉整行剩余宽度，让这一行刚好铺满、更美观 */
+  html .titlebar .actions #btnRadio{ flex:1 1 auto; }
   .titlebar .skin-box .skin-label{ display:none; }
   .titlebar .skin-box select{ font-size:11px; }
   .tb-user .user-btn{ font-size:11px; padding:6px; }
@@ -1253,6 +1257,9 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
           <option value="en">English</option>
         </select>
         <button id="pgHelpBtn" title="使用帮助">帮助</button>
+        <button id="btnExitApp" data-home="titlebar" title="保存并退出播放器" aria-label="退出">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;vertical-align:-2px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
+        </button>
       </span>
     </div>
     <!-- 第二排：用户档案（原「访客」键） -->
@@ -1282,8 +1289,8 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
           <option value="pink">樱花粉</option>
         </select>
       </span>
-      <button id="btnExitApp" data-home="actions" title="保存并退出播放器">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>退出
+      <button id="btnRadio" title="网络电台：直接播放直播流，不依赖搜索接口，稳定能出声">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"></circle><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"></path></svg>网络电台
       </button>
     </div>
   </header>
@@ -1314,6 +1321,12 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
       <button id="btnExportSub" title="把当前接口清单导出成 JSON，放到任意可公开访问的地址即可当订阅源">导出清单</button>
       <button id="btnCheckSub" title="立即检查订阅清单有没有新版本（有变化会自动应用）">检查更新</button>
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6">订阅清单只认「接口地址」，不会加载或执行清单里的 .js 插件脚本（避免执行来路不明的代码）。</span>
+      <span style="flex:1 1 100%;font-size:10px;line-height:1.6;border-top:1px solid var(--chrome-edge);padding-top:6px;margin-top:2px">导入 lx 音源（如星海音乐源）：选本地 .js 文件，或贴网址/内容。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源/平台/音质/取链能力；跑不起来时退回「只读取后端地址」兜底。脚本碰不到你的歌单和账号。</span>
+      <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
+      <input type="text" id="lxImport" placeholder=".js 文件网址，或直接粘贴 .js 文件内容（自动识别后端地址）">
+      <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力；失败时只读后端地址">装载并提炼</button>
+      <button id="btnLxClear" title="清除已导入的 lx 音源">清除 lx</button>
+      <pre id="lxState" class="api-state"></pre>
       <pre id="apiSrcState" class="api-state"></pre>
     </div>
     <p class="s-hint">在线搜索依赖公开第三方接口，歌词不保证匹配、播放链接有时效；搜索失败可点「自动换源」，无法联网时请改用本地播放。</p>
@@ -1554,6 +1567,27 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
   </div>
 </div>
 
+<!-- ============ 网络电台弹窗 ============ -->
+<div class="modal-mask" id="radioMask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"></circle><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"></path></svg>
+      网络电台<span class="mh-sub" id="radioSub">直播流 · 直连播放</span>
+      <span class="sp"></span>
+      <button id="btnCloseRadio" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="chart-tools">
+        <span id="radioStatus" class="chart-status"></span>
+        <button id="btnRadioRefresh" class="chart-btn" title="从 Gitee 重新拉取电台清单">↻ 刷新清单</button>
+      </div>
+      <div class="chart-tabs" id="radioTabs"></div>
+      <div class="chart-list" id="radioList"></div>
+      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。列表来自 Gitee 公开清单，断网时用内置电台。</p>
+    </div>
+  </div>
+</div>
+
 <!-- ============ 用户档案弹窗 ============ -->
 <div class="modal-mask" id="userMask">
   <div class="modal">
@@ -1684,6 +1718,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
         <dt>下载在线歌曲得到的是打不开的文件？</dt><dd>已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。</dd>
         <dt>以后接口地址变了怎么办？</dt><dd>不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「添加并探测」，可用的会自动加入并记住，「清空自定义」可恢复成内置那几个。面板里会列出每个接口是"正在用/备用"和"可用/失效"。</dd>
         <dt>接口全挂了，能自动更新吗？</dt><dd>能。点右上「API源」，在"订阅清单地址"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。</dd>
+        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板底部可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面），状态栏会显示提炼结果；取链时优先调用脚本自己的取链函数。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
       <label style="margin-top:12px">关于</label>
       <div class="modal-tip" style="font-size:11px;color:var(--txt-dim);">
         WINAMPER 金玉版 · 本地音乐播放器<br>
@@ -2016,13 +2051,21 @@ let store={profiles:{},current:'访客'};
 let state={pl:0,track:-1,playing:false,cur:0,dur:0,vol:1,shuffle:true,repeat:1,fx:'flat',fxOn:true,eqCustom:null,preamp:0,spMode:'neon',opRetry:false,opSrc:'',quality:'auto'};
 
 function defaultProfile(){
-  return {plists:[{name:'默认歌单',tracks:[]}],lastPl:0,skin:'classic',vol:1,shuffle:true,repeat:1,
+  return {plists:[{name:'默认歌单',tracks:[]},{name:'网络电台',isRadio:true,tracks:[]}],lastPl:0,skin:'classic',vol:1,shuffle:true,repeat:1,
           fx:'flat',fxOn:true,eqCustom:null,preamp:0,favs:[],recent:[],sleepMin:0,spMode:'neon',avatar:''};
 }
 function ensureProfiles(){
   if(!store.profiles) store.profiles={};
   if(!Object.keys(store.profiles).length) store.profiles['访客']=defaultProfile();
   if(!store.profiles[store.current]) store.current=Object.keys(store.profiles)[0];
+  /* v1.9.22：给每个用户补一个固定的「网络电台」歌单（老存档迁移，已存在的跳过） */
+  Object.keys(store.profiles).forEach(function(k){
+    var p=store.profiles[k];
+    if(!Array.isArray(p.plists)||!p.plists.length) p.plists=[{name:'默认歌单',tracks:[]}];
+    if(!p.plists.some(function(pl){ return pl&&pl.isRadio; })){
+      p.plists.push({name:'网络电台',isRadio:true,tracks:[]});
+    }
+  });
 }
 function loadStore(){
   try{ const raw=localStorage.getItem(KEY); if(raw){ const p=JSON.parse(raw); if(p&&p.profiles) store=p; } }catch(e){}
@@ -2034,7 +2077,11 @@ function saveStore(){
     const copy=JSON.parse(JSON.stringify(store));
     for(const k in copy.profiles){
       /* v1.8.14：歌词不再进 localStorage（挪去 IndexedDB），歌单/收藏/最近播放落盘时统一摘掉 lrc */
-      copy.profiles[k].plists=(copy.profiles[k].plists||[]).map(pl=>({name:pl.name,tracks:stripLrcList((pl.tracks||[]).filter(t=>t.kind!=='local'))}));
+      copy.profiles[k].plists=(copy.profiles[k].plists||[]).map(pl=>{
+        const o={name:pl.name,tracks:stripLrcList((pl.tracks||[]).filter(t=>t.kind!=='local'))};
+        if(pl.isRadio) o.isRadio=true;                 /* 电台歌单标记必须落盘，否则刷新后失去「独立清单」身份 */
+        return o;
+      });
       copy.profiles[k].favs=stripLrcList(copy.profiles[k].favs);
       copy.profiles[k].recent=stripLrcList(copy.profiles[k].recent);
     }
@@ -2074,7 +2121,7 @@ function dataURLtoBlob(dataURL){
 function hydrateTracks(tracks){
   return (tracks||[]).map(t=>{
     const name=String(t.name||''), art=String(t.artist||t.art||''), time=String(t.time||'');
-    const kind=t.kind==='local'?'local':'online';
+    const kind=(t.kind==='local'||t.kind==='radio')?t.kind:'online';   /* 电台曲目刷新/导入后要保持 radio，不能再走在线搜索链路 */
     if(kind==='local'&&t.url&&t.url.indexOf('data:')===0){
       return {name,art,time,kind:'local',file:dataURLtoBlob(t.url),url:'',__b64:t.url};
     }
@@ -2099,9 +2146,10 @@ async function exportStore(){
     }
     dst.plists=(src.plists||[]).map(pl=>({
       name:pl.name,
+      ...(pl.isRadio?{isRadio:true}:{}),
       tracks:(pl.tracks||[]).map(t=>{
         const o={name:String(t.name||''),artist:String(t.art||t.artist||''),time:String(t.time||''),
-                 kind:t.kind==='local'?'local':'online',url:String(t.url||''),meta:t.meta||null,
+                 kind:(t.kind==='local'||t.kind==='radio')?t.kind:'online',url:String(t.url||''),meta:t.meta||null,
                  lrc:t.lrc?String(t.lrc):''};
         if(o.kind==='local'){
           if(typeof t.__b64==='string'){ o.url=t.__b64; }
@@ -3889,6 +3937,9 @@ function startOnline(url, tr){
   audioB.removeAttribute('crossorigin');
   audioB.src=url;
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
+  /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
+     直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
+  if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
   primeBlob(url, tr);
 }
 async function loadTrack(idx){
@@ -3912,6 +3963,15 @@ async function loadTrack(idx){
   audioO.removeAttribute('data-blob');
   audio.removeAttribute('src'); audioO.removeAttribute('src'); audioB.removeAttribute('src');
   if(tr.kind==='local'&&tr.file){ localObjUrl=URL.createObjectURL(tr.file); audio.src=localObjUrl; setActive(audio); }
+  else if(tr.kind==='radio'&&tr.url){
+    /* v1.9.19 网络电台：直播流直接出声，跳过缓存/按名搜索/接口换链/歌词匹配。
+       时长设为 0 —— 进度条显示「直播」而不是 0:00 / 拖动条。 */
+    try{ state.dur=0; state.cur=0; $('totTime').textContent='直播'; $('curTime').textContent='● LIVE'; }catch(e){}
+    startOnline(tr.url, tr);
+    setLrc(null); followCurrentPage(); pushRecent(tr); updateDisplay(); renderPl();
+    play(); applyVolume(true); watchVolume();
+    return;
+  }
   else{
     if(!tr.url&&!(tr.meta&&tr.meta.id)&&tr.name){
       /* 榜单加入的歌只有「歌名+歌手」：第一次播放前先按名搜索补全链接（v1.8.15） */
@@ -4005,6 +4065,9 @@ function refreshRepeat(silent){
 }
 function randOther(n){ const pl=currentPl(); if(!pl||pl.tracks.length<2) return n; let r; do{ r=Math.floor(Math.random()*pl.tracks.length); }while(r===n); return r; }
 function onEnded(){
+  /* v1.9.19 电台：直播流若意外断开，重连当前台而不是跳到下一首/停止 */
+  const _pl=currentPl(); const _tr=(_pl&&state.track>=0)?_pl.tracks[state.track]:null;
+  if(_tr&&_tr.kind==='radio'){ setTimeout(function(){ if(state.track>=0&&currentPl()===_pl&&currentPl().tracks[state.track]===_tr) loadTrack(state.track); },800); return; }
   /* 「播完当前这首后停止」优先于循环/随机：先让他停，不再自动接下一首 */
   if(typeof sleepAfterTrack!=='undefined' && sleepAfterTrack){
     sleepClear();
@@ -4067,7 +4130,10 @@ function bindAudio(el){
     /* 用户主动跳转：可听进度立刻对齐到目标位置，别让它把进度拉回旧值 */
     audEl=el; audPos=el.currentTime||0; });
   el.addEventListener('timeupdate',function(){ if(el!==activeEl) return; if(state.playing) maybePrefetch(); });
-  el.addEventListener('loadedmetadata',()=>{ if(el!==activeEl) return; state.dur=el.duration||0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline(); });
+  el.addEventListener('loadedmetadata',()=>{ if(el!==activeEl) return;
+    const tr=(currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
+    if(tr&&tr.kind==='radio'){ state.dur=0; $('totTime').textContent='直播'; renderProg(); return; }  // 直播流 duration=Infinity，别碰进度条
+    state.dur=el.duration||0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline(); });
   el.addEventListener('timeupdate',()=>{ if(el!==activeEl) return;
     const t=el.currentTime||0;
     /* readyState>=3 表示后头还有不间断的数据、声音是真在出的；
@@ -4094,7 +4160,14 @@ bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
            能看出缓存有没有在涨：涨=在缓存，一直 0=源有问题，随后 error 会报）。
    其它状态（就绪/已暂停/缓存中 N%）一律不动，避免抢缓存下载进度和暂停语义。 */
 
-function seekRender(){ const p=state.dur>0?clamp(state.cur/state.dur,0,1):0; $('seekFill').style.width=(p*100)+'%'; $('seekKnob').style.left=(p*100)+'%'; $('curTime').textContent=fmtDur(state.cur); renderProg(); }
+function seekRender(){
+  const tr=(currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
+  const isRadio=tr&&tr.kind==='radio';
+  const p=state.dur>0?clamp(state.cur/state.dur,0,1):0;
+  $('seekFill').style.width=(p*100)+'%'; $('seekKnob').style.left=(p*100)+'%';
+  $('curTime').textContent=isRadio?'● LIVE':fmtDur(state.cur);   // 电台：直播无进度
+  renderProg();
+}
 
 /* 进度条 / 音量条（点击+拖动） */
 function makeBar(barEl,setVal){
@@ -4452,10 +4525,11 @@ function renderPl(){
   if(btn){ btn.style.display = pl.tracks.length>10 ? '' : 'none'; btn.textContent = plExpand ? '收起 ▴' : '全部 ▾'; }
   const rowHtml=(tr,i)=>{
     const cur=i===state.track?' cur':'';
-    const tag=tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>';
+    const isRadio=tr.kind==='radio';
+    const tag=isRadio?'<span class="pl-badge-radio">电台</span>':(tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>');
     return '<div class="pl-row'+cur+'" data-i="'+i+'" title="点一下播放 · 长按出菜单（播放 / 下载 / 移除）"><span class="pl-idx">'+(i+1)+'</span>'+tag
       +'<span class="pl-name">'+esc(tr.name)+'</span><span class="pl-art">'+esc(tr.art||'')+'</span>'
-      +'<span class="pl-time">'+esc(tr.time||'')+'</span>'+favBtnHtml(tr)+'<button class="dl-btn" data-dl="'+i+'" title="下载到本地">'+dlSvg+'</button></div>';
+      +'<span class="pl-time">'+esc(tr.time||'')+'</span>'+favBtnHtml(tr)+(isRadio?'':'<button class="dl-btn" data-dl="'+i+'" title="下载到本地">'+dlSvg+'</button>')+'</div>';
   };
   const total=pl.tracks.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   if(plPage>pages-1) plPage=pages-1;
@@ -4548,7 +4622,7 @@ function renderVirtualList(){
     ? '<div class="vlist-tools"><button id="vFavToPl">⤓ 存为歌单</button><span class="vt-hint">收藏只是快捷入口，歌曲本体不会重复占用；转成歌单后可自由增删排序</span></div>'
     : '<div class="vlist-tools"><button id="vRecentClear">清空记录</button><span class="vt-hint">仅清除播放记录，不影响歌单与收藏</span></div>';
   list.innerHTML = tools + arr.map((tr,i)=>{
-    const tag=tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>';
+    const tag=tr.kind==='radio'?'<span class="pl-badge-radio">电台</span>':(tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>');
     return '<div class="pl-row" data-vi="'+i+'" title="点一下播放 · 长按出菜单">'
       + '<span class="pl-idx">'+(i+1)+'</span>'+tag
       + '<span class="pl-name">'+esc(tr.name||'')+'</span><span class="pl-art">'+esc(tr.art||'')+'</span>'
@@ -4694,7 +4768,7 @@ function openRowMenu(row){
   mk(favOn?'取消收藏':'收藏', favOn?'rm-fav on':'rm-fav', function(){ toggleFav(tr); });
   if(isVirtual){
     mk('播放','',function(){ playVirtual(tr); });
-    mk('下载','',function(){ downloadTrack(tr); });
+    if(tr.kind!=='radio') mk('下载','',function(){ downloadTrack(tr); });   /* 电台是直播流，不能下载 */
     mk('移除','rm-del',function(){
       const p=curProf();
       const arr = plView==='fav' ? p.favs : p.recent;
@@ -4703,7 +4777,7 @@ function openRowMenu(row){
     });
   }else{
     mk('播放','',function(){ const i=currentPl().tracks.indexOf(tr); if(i>=0) loadTrack(i); });
-    mk('下载','',function(){ downloadTrack(tr); });
+    if(tr.kind!=='radio') mk('下载','',function(){ downloadTrack(tr); });   /* 电台是直播流，不能下载 */
     mk('移除','rm-del',function(){ removeOne(tr); });
   }
   document.body.appendChild(mask); document.body.appendChild(menu);
@@ -4793,6 +4867,8 @@ $('plList').addEventListener('click',function(e){
    这样上一首/下一首、循环、随机等逻辑仍然可用，又不会污染用户自己的歌单。 */
 function playVirtual(tr){
   if(!tr) return;
+  /* 电台曲目一律走独立的「网络电台」歌单，绝不混进用户自己的歌曲歌单 */
+  if(tr.kind==='radio'){ if(typeof radioPlaylist==='function') playRadio(tr); return; }
   const pl=currentPl();
   let idx=pl.tracks.findIndex(t=>favKey(t)===favKey(tr));
   if(idx<0){
@@ -4873,6 +4949,7 @@ $('plNew').addEventListener('click',()=>{
 });
 $('plRename').addEventListener('click',()=>{ const name=prompt('歌单名称',currentPl().name); if(name&&name.trim()){ currentPl().name=name.trim(); savePrefs(); renderPlSwitch(); toast('已重命名'); } });
 $('plDelPl').addEventListener('click',()=>{
+  if(currentPl()&&currentPl().isRadio){ toast('「网络电台」是固定清单，不能删除','warn'); return; }
   if(plists().length<=1){ toast('至少保留一个歌单','warn'); return; }
   if(!confirm('删除歌单「'+currentPl().name+'」？')) return;
   plists().splice(state.pl,1); if(state.pl>=plists().length) state.pl=0; state.track=-1;
@@ -5319,9 +5396,29 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.18';
-const APP_CODE = 109;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.23';
+const APP_CODE = 114;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.23', code:114, date:'2026-11-30', notes:[
+    'lx 音源导入升级为「装载并提炼」：可直接选本地 .js 文件，播放器在隔离沙箱里装载脚本，自动提炼音源名称、版本、平台、音质与支持的能力（取链/歌词/封面），并在取链时优先调用脚本自己的取链函数。',
+    '沙箱与主线程隔离，脚本碰不到歌单、账号和本机文件；跑不起来时自动退回「只读后端地址」兜底，取不到链再回退内置源，导入坏脚本不影响播放。',
+    'file:// 等不支持沙箱的环境自动降级为解析式导入，功能不退化。'
+  ]},
+  { v:'1.9.22', code:113, date:'2026-11-29', notes:[
+    '网络电台改为独立的「网络电台」歌单：点播电台自动加入并切到该清单，和歌曲歌单完全分开；同一电台不重复收录，上一首/下一首只在电台间切换。电台行显示「电台」标签、不显示下载按钮，该清单不可删除。',
+    '更正说明：电台播放时频谱照样随节奏跳动（反应式频谱动画），删掉原来「不接频谱」的错误提示。'
+  ]},
+  { v:'1.9.21', code:112, date:'2026-11-29', notes:[
+    '新增「导入 lx 音源」：在 API源面板贴星海等 lx 音源 .js 的网址或内容，播放器只读取后端地址，绝不执行脚本代码；导入的后端仅作取链兜底，常规接口取不到歌时才用它换直链。'
+  ]},
+  { v:'1.9.20', code:111, date:'2026-11-28', notes:[
+    '界面微调：「电台」键改名为「网络电台」并自动撑满第三排剩余宽度，整行铺满、更美观；其他按钮位置不变。'
+  ]},
+  { v:'1.9.19', code:110, date:'2026-11-28', notes:[
+    '新增「网络电台」：内置 13 个实测可用的 MP3 直播台（央广/音乐台/新闻台），点开即播；直播流直连出声、不缓存、频谱随节奏跳动、无进度条，不受音乐接口失效影响。电台清单走 Gitee 内容 API，可一键刷新。',
+    '修复失效音乐源：GDstudio 已下线，换成「祈杰 + 清羽」两个实测可用源，搜索/取链/歌词/封面全部适配，失效自动切换。',
+    '界面：退出键移到标题栏右上角（与语言、帮助并排），空出的位置放网络电台键；横竖屏切换位置保持。'
+  ]},
   { v:'1.9.18', code:109, date:'2026-11-28', notes:[
     'GitHub 账号封禁后，反馈、下载、检查更新、社区源清单与榜单兜底地址全部迁至 Gitee：APK 更新改走 Gitee 公开 API，浏览器端文件走 Gitee 内容 API（自带跨域）。',
     '社区源巡检与榜单抓取的 Gitee Go 流水线配置已备好，实名开通流水线后即可定时自动更新。'
@@ -5639,23 +5736,6 @@ const CHANGELOG = [
   ]},
   { v:'1.3.14', code:19, date:'2026-11-03', notes:[
     '页脚改为两排居中显示：第一排播放器名称+版本号，第二排「用爱发电 · 免费无广告 · By Siwey」。'
-  ]},
-  { v:'1.3.11', code:16, date:'2026-11-03', notes:[
-    '移除用户资料页里无效的「选择文件夹」按钮（安卓 WebView 不支持该能力，点了没反应）；导出/导入歌单仍可正常使用系统另存为与文件选择器。'
-  ]},
-  { v:'1.3.10', code:15, date:'2026-11-03', notes:[
-    '接口源支持自动同步：以订阅清单为准，旧订阅源自动清理、手动添加的不受影响；新增「检查更新」按钮与订阅状态行。',
-    '启动后静默检查订阅更新，有变化自动应用，6 小时内不重复请求；接口探测加 6.5 秒限时。',
-    '移除已失效的内置源 i-Meting（域名无法解析），失效时自动跳到下一个可用源。'
-  ]},
-  { v:'1.3.8', code:13, date:'2026-11-03', notes:[
-    '随机/循环键改为描边式高亮，循环键加角标区分单曲循环(1)与列表循环(∞)，两个键同时开启时不再混淆。'
-  ]},
-  { v:'1.3.7', code:12, date:'2026-11-03', notes:[
-    '下拉框箭头不再遮挡文字；界面字体跟随系统字体大小设置。'
-  ]},
-  { v:'1.3.6', code:11, date:'2026-11-03', notes:[
-    '恢复经典布局：收藏/定时/随机/循环四个按钮移到独立第二排，竖排标签回归。'
   ]},
 ];
 
@@ -6329,7 +6409,11 @@ function applyImportData(text, fname){
     const p=JSON.parse(text);
     if(!p||!p.profiles) throw 0;
     for(const k in p.profiles){
-      p.profiles[k].plists=(p.profiles[k].plists||[]).map(pl=>({name:pl.name,tracks:hydrateTracks(pl.tracks)}));
+      p.profiles[k].plists=(p.profiles[k].plists||[]).map(pl=>{
+        const o={name:pl.name,tracks:hydrateTracks(pl.tracks)};
+        if(pl.isRadio) o.isRadio=true;
+        return o;
+      });
     }
     const had=Object.keys(store.profiles||{});
     store=p; ensureProfiles(); saveStore(); applyProfile(); renderPl(); renderProfileSel(); refreshUserUI();
@@ -6402,13 +6486,27 @@ async function apiJson(url){
   }
   return null;
 }
+/* meting2 的歌词接口返回的是纯文本 LRC，不是 JSON，单独走 text 通道 */
+async function apiText(url,ms){
+  ms=ms||8000;
+  const c=new AbortController(); const t=setTimeout(function(){c.abort();},ms);
+  try{
+    const r=await fetch(url,{mode:'cors',signal:c.signal});
+    if(r.ok) return await r.text();
+  }catch(e){} finally{ clearTimeout(t); }
+  return null;
+}
 
 /* SECTION: 接口源注册表
    内置候选 + 用户粘贴的自定义地址；搜索/取播放地址/取歌词都先走"上次可用的那个"，
    失败就顺着候选池往下试，试到能用的就记住它，下次开机直接用，不用每次从死接口开始等超时。 */
 const SRC_KEY='winamp_api_src_v2', SRC_LIST_KEY='winamp_api_list_v2';
+/* v1.9.19：GDstudio（music-api.gdstudio.xyz）已 503 下线，换成实测可用的两个公开源。
+   两个都是 meting 变体：搜索用 id=关键词（不是 name=），歌词用 type=lrc，
+   故统一标记为 meting2，由下面的适配分支处理。均带 ACAO:*，网页可直连。 */
 const BUILTIN_SOURCES=[
-  {id:'gdstudio', name:'GDstudio', base:'https://music-api.gdstudio.xyz/api.php', kind:'gd', origin:'builtin'}
+  {id:'qijieya', name:'祈杰', base:'https://api.qijieya.cn/meting/', kind:'meting2', origin:'builtin'},
+  {id:'liiiu',   name:'清羽', base:'https://met.liiiu.cn/meting/api', kind:'meting2', origin:'builtin'}
 ];
 let SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
 let curSrcId='';
@@ -6461,6 +6559,7 @@ function loadSources(){
   try{ const v=localStorage.getItem(SRC_KEY); if(v&&srcById(v)) curSrcId=v; }catch(e){}
   if(!curSrcId) curSrcId=SOURCES[0].id;
   try{ const u=localStorage.getItem(SUB_KEY); if(u&&$('apiSubUrl')) $('apiSubUrl').value=u; }catch(e){}
+  loadLx(); renderLxState();
 }
 function renderSrcState(){
   const box=$('apiSrcState'); if(!box) return;
@@ -6500,6 +6599,12 @@ async function srcSearch(s,kw){
     const list=mapMeting(d,s.name);
     if(list.length){ s.kind='meting'; return list; }
   }
+  /* meting2：祈杰/清羽这类，搜索关键词走 id= 而非 name= */
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const d=await apiJson(s.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=20');
+    const list=mapMeting(d,s.name);
+    if(list.length){ s.kind='meting2'; return list; }
+  }
   return [];
 }
 async function srcPlay(s,id,q){
@@ -6525,6 +6630,13 @@ async function srcPlay(s,id,q){
     const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
     if(u) return {url:u, exact:false};
   }
+  /* meting2 的 type=url 是 302 跳到真实音频。直接把接口地址交给 audio 元素，
+     由它原生跟随 302 —— 不受 CORS 限制、不额外下载整首到内存，最稳。
+     注意：这类直播式直链不做 blob 缓存（见 primeBlob 的 radio/live 判断）。 */
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const u=s.base+'?server=netease&type=url&id='+encodeURIComponent(id)+(br?('&br='+br):'');
+    return {url:u, exact:false};
+  }
   return null;
 }
 /* 封面：问接口要一张正方形缩略图（不带 pic 时接口不会返回封面地址，所以单独请求） */
@@ -6541,6 +6653,10 @@ async function srcCover(s,picId,size){
       const u=j&&(j.url||(Array.isArray(j)&&j[0]&&j[0].url));
       if(u) return u;
     }
+    if(s.kind==='meting2'||s.kind==='auto'){
+      /* type=pic 302 跳图片，img 元素能原生跟随，直接给接口地址 */
+      return s.base+'?server=netease&type=pic&id='+encodeURIComponent(picId)+'&cover='+sz;
+    }
   }catch(e){}
   return null;
 }
@@ -6553,6 +6669,10 @@ async function srcLyric(s,id){
   if(s.kind==='meting'||s.kind==='auto'){
     const j=await apiJson(s.base+'?server=netease&type=lyric&id='+id);
     if(j&&j.lyric) return j.lyric;
+  }
+  if(s.kind==='meting2'||s.kind==='auto'){
+    const txt=await apiText(s.base+'?server=netease&type=lrc&id='+encodeURIComponent(id));
+    if(txt&&txt.indexOf('[')>=0) return txt;   // 纯 LRC 文本
   }
   return null;
 }
@@ -6573,6 +6693,138 @@ const QUALITY_MAP={ auto:'', '128':'128', '192':'192', '320':'320', sq:'999', hq
 function netQuality(){ try{ const c=navigator.connection; if(c){ const et=(c.effectiveType||'').toLowerCase(); if(c.saveData) return '128'; if(/2g|3g/.test(et)) return '128'; if(et==='4g') return '320'; } }catch(e){} return '320'; }
 function effQuality(){ return (state.quality&&state.quality!=='auto')?state.quality:netQuality(); }
 async function gdPlayQ(id,q){ const r=await srcPlay(curSrc(),id,q); return r?r.url:null; }
+/* ===== lx-music 音源（解析式导入，不执行 .js 代码） =====
+   用户导入星海这类 lx 音源脚本，我们只从文本里「读」出后端域名，绝不用 eval/new Function
+   执行来路不明的代码。导入的后端仅在常规接口取链失败时兜底：把歌名/歌手/songmid 交给
+   后端 /lx/api/ 换一个直链。后端 CORS 全开、简单请求即可，不带自定义头（带 X-Token 会
+   触发预检 405，浏览器直接挂）。 */
+const LX_KEY='winamp_lx_api_v1';
+let lxBase='';
+function loadLx(){
+  try{ lxBase=localStorage.getItem(LX_KEY)||''; }catch(e){ lxBase=''; }
+}
+function saveLx(){
+  try{ if(lxBase) localStorage.setItem(LX_KEY,lxBase); else localStorage.removeItem(LX_KEY); }catch(e){}
+}
+/* 从 .js 脚本文本或 URL 里提取后端根地址。只做字符串解析。
+   星海脚本里形如 domains.primary:'yy.zddyr.top' 与 paths.backend:'/lx/api/'，
+   这里兼容几种常见写法；提不出就返回 null，让上层提示。 */
+function parseLxBase(txt){
+  txt=String(txt||'');
+  let host='', path='/lx/api/';
+  /* 优先：明写的域名+路径配置 */
+  let m=txt.match(/primary\s*:\s*['"]([\w.-]+)['"]/i) || txt.match(/domain\s*:\s*['"]([\w.-]+)['"]/i)
+       || txt.match(/api(?:Host|Domain)?\s*[:=]\s*['"](https?:\/\/[\w.-]+)/i);
+  if(m) host=m[1];
+  if(!host){
+    /* 退而求其次：文本里出现的第一个 lx 后端域名 */
+    m=txt.match(/(?:https?:\/\/)?([\w-]+\.[\w.-]+)\/lx\/api/i);
+    if(m) host=m[1];
+  }
+  if(!host) return null;
+  const pm=txt.match(/backend\s*:\s*['"]([^'"]*\/lx\/api\/?[^'"]*)['"]/i);
+  if(pm) path=pm[1];
+  host=host.replace(/^https?:\/\//i,'').replace(/\/.*$/,'');
+  if(!/^[\w.-]+\.[a-z]{2,}$/i.test(host)) return null;
+  path='/'+String(path).replace(/^\/+/,'');
+  if(!/\/lx\/api\/?$/.test(path)) path='/lx/api/';
+  return 'https://'+host+path;
+}
+/* 用 lx 后端把一首歌换成直链；name/art/songmid 都从 track 上来。
+   quality 不写死 high：实测未授信时一律降 320k，写 flac/master 也拿不到，反而显慢。 */
+async function lxResolve(tr, want){
+  if(!tr||!tr.meta||!tr.meta.id) return null;
+  const qMap={ auto:'320k','128':'128k','192':'192k','320':'320k', sq:'flac', hq:'320k' };
+  const q=qMap[want]||'320k';
+  /* 轨道1：沙箱里跑提炼出的取链函数（可能返回母带/FLAC，取决于音源与授信）。
+     星海这类脚本 info 格式是 { musicInfo:{id/songmid/hash,name,singer,...}, type }。 */
+  if(typeof lxMeta!=='undefined' && lxMeta && typeof lxCall==='function'){
+    const mi={id:tr.meta.id, songmid:tr.meta.id, name:tr.name||'', singer:tr.art||'',
+              hash:tr.meta.hash||'', albumName:tr.meta.album||'', interval:tr.meta.interval||''};
+    try{
+      const r=await lxCall('musicUrl','wy',{musicInfo:mi,type:q});
+      const u=r && (r.url||r.source_url);
+      if(u) return {url:u, exact:false};
+    }catch(e){}
+  }
+  /* 轨道2：没有沙箱结果时，直接用后端简单请求兜底（不依赖自定义头/CORS 授信）。 */
+  if(!lxBase) return null;
+  const params='source=wy&name='+encodeURIComponent(tr.name||'')
+    +'&singer='+encodeURIComponent(tr.art||'')
+    +'&songmid='+encodeURIComponent(tr.meta.id)
+    +'&quality='+encodeURIComponent(q);
+  const j=await apiJson(lxBase+'?'+params);
+  if(j&&j.code===200&&j.url) return {url:j.url, exact:false};
+  return null;
+}
+function renderLxState(){
+  const box=$('lxState'); if(!box) return;
+  const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
+  const metaTxt=(typeof lxMetaText==='function')?lxMetaText():'';
+  if(metaTxt){
+    box.textContent=metaTxt+(lxBase?'\n后端兜底：'+lxBase:'')+'\n（沙箱隔离运行；取链失败自动回退内置源）';
+  }else if(lxBase){
+    box.textContent='已导入 lx 后端：'+lxBase+'\n（未装载脚本，仅在常规接口取链失败时按后端取链兜底）';
+  }else{
+    box.textContent='未导入 lx 音源。';
+  }
+}
+/* 统一装载入口：吃进脚本文本 → 沙箱提炼 + 后端解析双轨，任一成功即导入。 */
+async function lxImportText(txt,label){
+  txt=String(txt||'').trim();
+  const base=parseLxBase(txt);                       /* 轨道1：只读解析后端地址（永远先做，最稳） */
+  if(base){ lxBase=base; saveLx(); }
+  /* 轨道2：沙箱装载并提炼（可能失败，失败不影响轨道1） */
+  let meta=null;
+  try{ meta=await lxLoadScript(txt); }catch(e){}
+  renderLxState();
+  if(meta) toast('已装载并提炼：'+meta.name+(meta.version?' '+meta.version:''),'ok');
+  else if(base) toast('已导入 lx 后端：'+base+'（脚本未能在沙箱跑起，已按后端取链兜底）','ok');
+  else toast('没能识别这段内容：既读不出后端地址，也无法在沙箱装载。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
+  return !!(meta||base);
+}
+/* 导入按钮：网址→抓文本；后端地址→直接采用；脚本文本→交给统一入口。 */
+$('btnLxImport').addEventListener('click',async function(){
+  const inp=$('lxImport'); const raw=String((inp&&inp.value)||'').trim();
+  if(!raw){ toast('请先选 .js 文件，或粘贴网址 / 脚本内容','warn'); return; }
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='装载中…';
+  let txt=raw;
+  if(/^https?:\/\/\S+$/i.test(raw)){
+    const direct=raw.replace(/\/+$/,'');
+    if(/\/lx\/api/i.test(direct)){
+      /* 直接给后端地址：没有脚本可提炼，只存后端 */
+      lxBase=direct+'/'; saveLx();
+      try{ lxKillWorker(); }catch(e){}
+      btn.disabled=old; btn.textContent='装载并提炼'; renderLxState(); toast('已导入 lx 后端：'+lxBase,'ok');
+      if(inp) inp.value=''; return;
+    }
+    const got=await fetchText(raw);
+    if(got) txt=got;
+    else { btn.disabled=old; btn.textContent='装载并提炼'; toast('抓不到该网址的内容，请检查地址','err'); return; }
+  }
+  await lxImportText(txt);
+  btn.disabled=old; btn.textContent='装载并提炼';
+  if(inp) inp.value='';
+});
+/* 选本地 .js 文件：读成文本塞进输入框并自动装载。 */
+if($('lxFile')) $('lxFile').addEventListener('change',async function(){
+  const f=this.files&&this.files[0]; if(!f) return;
+  toast('正在装载 '+f.name+' …');
+  try{
+    const txt=await f.text();
+    const inp=$('lxImport'); if(inp) inp.value=txt;
+    await lxImportText(txt);
+  }catch(e){ toast('读取文件失败：'+(e&&e.message||e),'err'); }
+  this.value='';
+});
+$('btnLxClear').addEventListener('click',function(){
+  lxBase=''; saveLx();
+  try{ lxKillWorker(); }catch(e){}
+  try{ localStorage.removeItem(LX_SCRIPT_KEY); }catch(e){}
+  if($('lxFile')) $('lxFile').value='';
+  renderLxState(); toast('已清除导入的 lx 音源');
+});
+
 async function resolveOnlineUrl(tr, cancelled){
   const id=tr&&tr.meta&&tr.meta.id; const want=effQuality(); const url0=(tr&&tr.url)||'';
   if(!id) return {url:url0, hit:true};
@@ -6589,6 +6841,14 @@ async function resolveOnlineUrl(tr, cancelled){
         tr.url=r.url;
         return {url:r.url, hit: r.exact || !(want&&want!=='auto')};
       }
+    }catch(e){}
+  }
+  /* 常规接口都给不出可用直链时，最后试用户导入的 lx 后端（若有）。
+     不走 SOURCES 候选池，因为 lx 只取链、不搜索。 */
+  if(lxBase){
+    try{
+      const r=await lxResolve(tr,want);
+      if(r&&r.url) return {url:r.url, hit:true};
     }catch(e){}
   }
   return {url:url0, hit:true};
@@ -6992,6 +7252,232 @@ $('lyricPickList').addEventListener('click',async e=>{
   toast('歌词已匹配：'+cand.name);
 });
 
+/* ================= lx 音源沙箱（v1.9.23）=================
+   目标：用户导入任意 lx 格式音源 .js，播放器在隔离的 Web Worker 里「吃进去并智能提炼」——
+   注入 lx 客户端约定的全局对象（EVENT_NAMES / on / send / request / env / utils.buffer），
+   让脚本自己跑起来，自动读出它声明的音源、版本、平台、音质与能力，并拿到它的取链函数。
+   网络请求由我们 shim 的 request 用 fetch 实现：先按原样发（带自定义头），
+   若触发浏览器 CORS 预检失败则自动剥掉自定义头重试（简单请求），最大化兼容不同后端。
+
+   安全边界：
+   · Worker 与主线程隔离，脚本碰不到 DOM、localStorage、用户账号和歌单；
+   · 脚本只在用户主动点「导入」时执行，且每次 load 有超时保护；
+   · 取链失败一律回退到现有内置源 / 简单请求兜底，绝不因为导入的脚本坏掉而误伤播放；
+   · file:// 下若浏览器禁止 blob Worker，load 返回 null，自动退回旧的「解析式导入」，功能不退化。
+
+   存储：脚本文本单独存 LX_SCRIPT_KEY（不进 store/备份，避免把代码塞进用户数据文件）。 */
+const LX_SCRIPT_KEY='winamp_lx_script_v1';
+let lxMeta=null;            /* 提炼出的能力：{name,version,desc,platforms,qualities,actions,sources} */
+let lxWorker=null;
+let lxCallSeq=0;
+const lxPending={};         /* call id -> {resolve,timer} */
+let lxLoadResolve=null;     /* 当前 load 的 Promise resolve */
+
+/* Worker 主体：必须完全自包含（toString 后在独立上下文执行，引用不到闭包变量）。 */
+function lxWorkerFactory(){
+  var handlers={};
+  var EVENT_NAMES={request:'request', inited:'inited', updateAlert:'updateAlert',
+                   getMusicUrl:'musicUrl', lyric:'lyric', pic:'pic'};
+  function send(event,data){
+    try{ self.postMessage({t:'send',event:event,data:data}); }catch(e){}
+  }
+  function on(event,fn){
+    try{ (handlers[event]=handlers[event]||[]).push(fn); }catch(e){}
+  }
+  /* lx 约定：request(url, options, callback)，回调风格 (err, resp)。
+     resp.body 可能是字符串或对象；safeParseBody 两种都吃。 */
+  function doFetch(url,options,stripCustom){
+    return new Promise(function(resolve,reject){
+      var ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+      var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, (options&&options.timeout)||9000);
+      var headers={};
+      var src=(options&&options.headers)||{};
+      Object.keys(src).forEach(function(k){
+        if(stripCustom){ if(/^(accept|content-type|range)$/i.test(k)) headers[k]=src[k]; }
+        else headers[k]=src[k];
+      });
+      var init={method:(options&&options.method)||'GET', headers:headers};
+      if(ctl) init.signal=ctl.signal;
+      if(options&&options.body && !/^(get|head)$/i.test(init.method)){
+        init.body = typeof options.body==='string' ? options.body : JSON.stringify(options.body);
+      }
+      fetch(url,init).then(function(resp){
+        return resp.text().then(function(txt){
+          clearTimeout(timer);
+          var body=txt; try{ body=JSON.parse(txt); }catch(e){}
+          resolve({body:body,statusCode:resp.status,headers:{}});
+        });
+      }).catch(function(e){ clearTimeout(timer); reject(e); });
+    });
+  }
+  function request(url,options,cb){
+    doFetch(url,options,false).catch(function(){ return doFetch(url,options,true); })
+      .then(function(resp){ try{ cb(null,resp); }catch(e){} })
+      .catch(function(e){ try{ cb(e||new Error('request failed'),null); }catch(e2){} });
+  }
+  function bytesOf(s,enc){
+    if(s==null) return new Uint8Array(0);
+    if(typeof s==='string'){
+      if(enc==='base64'){
+        var bin=atob(s), a=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+        return a;
+      }
+      if(typeof TextEncoder!=='undefined') return new TextEncoder().encode(s);
+      var b=[],j; for(j=0;j<s.length;j++){ var c=s.charCodeAt(j); if(c<128) b.push(c); else if(c<2048){b.push(192|(c>>6));b.push(128|(c&63));} else {b.push(224|(c>>12));b.push(128|((c>>6)&63));b.push(128|(c&63));} }
+      return new Uint8Array(b);
+    }
+    if(s.buffer && s.byteLength!=null) return new Uint8Array(s.buffer,s.byteOffset||0,s.byteLength);
+    return new Uint8Array(s);
+  }
+  var utils={buffer:{
+    from:function(s,enc){ return bytesOf(s,enc); },
+    bufToString:function(b,enc){
+      if(b==null) return '';
+      if(typeof b==='string') return b;
+      var bytes=(b.buffer && b.byteLength!=null)?new Uint8Array(b.buffer,b.byteOffset||0,b.byteLength):new Uint8Array(b);
+      if(enc==='base64'){
+        var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+        try{ return btoa(s); }catch(e){ return s; }
+      }
+      if(typeof TextDecoder!=='undefined') return new TextDecoder('utf-8').decode(bytes);
+      var out=''; for(var k=0;k<bytes.length;k++) out+=String.fromCharCode(bytes[k]); return out;
+    }
+  }};
+  var env={platform:'linux', version:'1.0.0'};
+  self.lx={EVENT_NAMES:EVENT_NAMES, on:on, send:send, request:request, env:env, utils:utils};
+  try{ globalThis.lx=self.lx; }catch(e){}
+
+  self.onmessage=function(e){
+    var m=e.data||{};
+    if(m.cmd==='load'){
+      try{
+        /* 脚本作为函数体执行：顶层 const 落在函数作用域，不污染 Worker 全局。 */
+        (new Function(String(m.code||'')))();
+        /* 脚本的 async 启动块会在微任务里 send(inited)，这里不急着回 ready；
+           由上面的 send 捕获到 inited 后再回传，主线程据此提炼能力。 */
+      }catch(err){
+        try{ self.postMessage({t:'load-error',msg:String(err&&err.message||err)}); }catch(e2){}
+      }
+      return;
+    }
+    if(m.cmd==='call'){
+      var fns=handlers[EVENT_NAMES.request]||[];
+      var fn=fns[fns.length-1];
+      if(typeof fn!=='function'){
+        try{ self.postMessage({t:'result',id:m.id,value:null,error:'no request handler'}); }catch(e){}
+        return;
+      }
+      Promise.resolve().then(function(){ return fn(m.payload||{}); })
+        .then(function(v){ try{ self.postMessage({t:'result',id:m.id,value:v==null?null:v}); }catch(e){} })
+        .catch(function(err){ try{ self.postMessage({t:'result',id:m.id,value:null,error:String(err&&err.message||err)}); }catch(e){} });
+      return;
+    }
+  };
+}
+
+function lxInitWorker(){
+  if(lxWorker) return lxWorker;
+  try{
+    var src='('+lxWorkerFactory.toString()+')();';
+    var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    lxWorker=new Worker(url);
+    lxWorker.onmessage=function(e){
+      var m=e.data||{};
+      if(m.t==='send' && m.event==='inited'){
+        if(lxLoadResolve){ var r=lxLoadResolve; lxLoadResolve=null; r(lxParseInited(m.data)); }
+      }else if(m.t==='load-error'){
+        if(lxLoadResolve){ var r2=lxLoadResolve; lxLoadResolve=null; r2(null); }
+      }else if(m.t==='result'){
+        var p=lxPending[m.id];
+        if(p){ clearTimeout(p.timer); delete lxPending[m.id]; p.resolve(m.error?null:m.value); }
+      }
+    };
+    lxWorker.onerror=function(){
+      if(lxLoadResolve){ var r3=lxLoadResolve; lxLoadResolve=null; r3(null); }
+      lxKillWorker();
+    };
+  }catch(e){ lxWorker=null; }
+  return lxWorker;
+}
+function lxKillWorker(){
+  try{ if(lxWorker) lxWorker.terminate(); }catch(e){}
+  lxWorker=null; lxMeta=null;
+  Object.keys(lxPending).forEach(function(id){ clearTimeout(lxPending[id].timer); try{ lxPending[id].resolve(null); }catch(e){} delete lxPending[id]; });
+}
+/* 从脚本注释头 + inited 消息里提炼人类可读的能力摘要。 */
+function lxParseInited(data){
+  var sources=(data&&data.sources)||{};
+  var names=[], quals={}, actions={};
+  Object.keys(sources).forEach(function(k){
+    var s=sources[k]||{};
+    if(s.name) names.push(s.name);
+    (s.qualitys||[]).forEach(function(q){ quals[q]=1; });
+    (s.actions||[]).forEach(function(a){ actions[a]=1; });
+  });
+  return {
+    name:'',version:'',desc:'',
+    platforms:names,
+    qualities:Object.keys(quals),
+    actions:Object.keys(actions),
+    sources:sources
+  };
+}
+function lxReadHeader(code){
+  var h={};
+  var m=String(code||'').match(/@name\s+(\S[^\n\r]*)/i);   if(m) h.name=m[1].trim();
+  m=String(code||'').match(/@version\s+(\S[^\n\r]*)/i);    if(m) h.version=m[1].trim();
+  m=String(code||'').match(/@description\s+(\S[^\n\r]*)/i);if(m) h.desc=m[1].trim();
+  return h;
+}
+/* 吃进脚本文本 → 沙箱执行 → 提炼能力。返回 Promise<meta|null>。失败不抛，交给回退。 */
+function lxLoadScript(code){
+  code=String(code||'');
+  if(!code) return Promise.resolve(null);
+  var w=lxInitWorker();
+  if(!w) return Promise.resolve(null);               /* blob Worker 不可用 → 回退旧解析式 */
+  lxKillWorker(); w=lxInitWorker(); if(!w) return Promise.resolve(null);  /* 重新加载：先清掉旧脚本 handler */
+  return new Promise(function(resolve){
+    var done=false;
+    var timer=setTimeout(function(){ if(!done){ done=true; lxLoadResolve=null; lxKillWorker(); resolve(null); } },7000);
+    lxLoadResolve=function(meta){
+      if(done) return; done=true; clearTimeout(timer);
+      if(!meta){ lxKillWorker(); resolve(null); return; }
+      var hd=lxReadHeader(code);
+      meta.name=hd.name||'lx 音源'; meta.version=hd.version||''; meta.desc=hd.desc||'';
+      lxMeta=meta;
+      try{ localStorage.setItem(LX_SCRIPT_KEY,code); }catch(e){}
+      resolve(meta);
+    };
+    try{ w.postMessage({cmd:'load',code:code}); }
+    catch(e){ clearTimeout(timer); done=true; lxLoadResolve=null; resolve(null); }
+  });
+}
+/* 调沙箱里提炼出的取链函数：action = musicUrl|lyric|pic，source = wy/tx/kg... */
+function lxCall(action,source,info){
+  if(!lxWorker||!lxMeta) return Promise.resolve(null);
+  var id='c'+(++lxCallSeq);
+  return new Promise(function(resolve){
+    var timer=setTimeout(function(){ var p=lxPending[id]; if(p){ delete lxPending[id]; p.resolve(null); } },10000);
+    lxPending[id]={resolve:resolve,timer:timer};
+    try{ lxWorker.postMessage({cmd:'call',id:id,payload:{action:action,source:source,info:info}}); }
+    catch(e){ clearTimeout(timer); delete lxPending[id]; resolve(null); }
+  });
+}
+function lxLoadSaved(){
+  var code=''; try{ code=localStorage.getItem(LX_SCRIPT_KEY)||''; }catch(e){}
+  if(!code) return Promise.resolve(null);
+  return lxLoadScript(code);
+}
+/* 能力摘要：给用户看「吃进去后提炼出了什么」。 */
+function lxMetaText(){
+  if(!lxMeta) return '';
+  var p=(lxMeta.platforms||[]).join('、');
+  var q=(lxMeta.qualities||[]).slice(0,8).join('/');
+  var a=(lxMeta.actions||[]).map(function(x){ return x==='musicUrl'?'取链':x==='lyric'?'歌词':x==='pic'?'封面':x; }).join('、');
+  return '已装载并提炼：'+(lxMeta.name||'lx 音源')+(lxMeta.version?' '+lxMeta.version:'')
+       +(p?'\n平台：'+p:'')+(q?'\n音质：'+q:'')+(a?'\n能力：'+a:'');
+}
 /* ================= 拖拽本地音乐 ================= */
 const winampEl=document.querySelector('.winamp');
 winampEl.addEventListener('dragover',e=>e.preventDefault());
@@ -7045,7 +7531,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
      「打开音乐 / 在线搜索 / 排行榜 / 语言 / 帮助」搬到左列控制区顶部的工具条——
      语言选择夹在排行榜和帮助之间：左列变宽后这里正好放得下，
      顶栏第一排也终于不再挤。退出键搬到最后贴最右，位置固定好按；竖屏全部原样放回。 */
-  const MOVE_IDS=['btnMusic','btnSearch','btnChart'];
+  const MOVE_IDS=['btnMusic','btnSearch','btnChart','btnRadio'];
   function syncHeader(){
     const bar=document.querySelector('.titlebar');
     const acts=document.querySelector('.titlebar .actions') || document.querySelector('.actions');
@@ -7059,7 +7545,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
     if(!bar||!acts||!tools) return;
 
     if(mq.matches){
-      /* 打开音乐 / 在线搜索 / 排行榜 → 左列工具条 */
+      /* 打开音乐 / 在线搜索 / 排行榜 / 电台 → 左列工具条 */
       MOVE_IDS.forEach(function(id){
         const el=document.getElementById(id);
         if(el&&el.parentElement!==tools) tools.appendChild(el);
@@ -7078,22 +7564,25 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
         if(nav.parentElement===brand) brand.insertBefore(skinBox, nav.nextSibling);
         else brand.appendChild(skinBox);
       }
-      /* 退出键 → 顶栏最右 */
+      /* 退出键 → 顶栏最右（横屏仍在右上角） */
       if(exit&&exit.parentElement!==bar) bar.appendChild(exit);
       /* 操作组空了就藏起来，别留一条空白占位 */
       acts.style.display = acts.children.length ? '' : 'none';
     }else{
-      /* 竖屏：全部放回操作组，按原顺序：打开音乐 → 在线搜索 → 排行榜 → 皮肤 → 退出。
+      /* 竖屏：功能键放回操作组，按原顺序：打开音乐 → 在线搜索 → 排行榜 → 皮肤 → 电台。
+         退出键固定留在顶栏右上角（top-nav 内），不参与搬运。
          这里必须先取一次元素（skinBox 可能已被搬到工具条，再查询就查不到了）。 */
-      var m=document.getElementById('btnMusic'), s2=document.getElementById('btnSearch'), c3=document.getElementById('btnChart');
+      var m=document.getElementById('btnMusic'), s2=document.getElementById('btnSearch'), c3=document.getElementById('btnChart'), r4=document.getElementById('btnRadio');
       if(m&&m.parentElement!==acts) acts.appendChild(m);
       if(s2&&s2.parentElement!==acts) acts.appendChild(s2);
       if(c3&&c3.parentElement!==acts) acts.appendChild(c3);
       if(skinBox&&skinBox.parentElement!==acts) acts.appendChild(skinBox);
-      if(exit&&exit.parentElement!==acts) acts.appendChild(exit);
-      /* 语言选择键先回顶栏首位，帮助键再跟到它右边 */
+      if(r4&&r4.parentElement!==acts) acts.appendChild(r4);
+      /* 退出键 → 顶栏右上角 top-nav（帮助右边），竖屏也保持在那里 */
+      if(exit&&nav&&exit.parentElement!==nav) nav.appendChild(exit);
+      /* 语言选择键先回顶栏首位，帮助键再跟到它右边（退出键之后重建顺序） */
       if(lang&&nav&&lang.parentElement!==nav) nav.insertBefore(lang, nav.firstChild);
-      if(help&&nav&&help.parentElement!==nav) nav.appendChild(help);
+      if(help&&nav&&help.parentElement!==nav) nav.insertBefore(help, exit);
       acts.style.display='';
     }
   }
@@ -7201,6 +7690,8 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
 /* ================= 初始化 ================= */
 LS_OK=lsAvailable();
 loadSources(); renderSrcState(); renderSubMeta();
+/* v1.9.23：恢复上次装载的 lx 音源脚本到沙箱（异步，不阻塞首屏）；失败则退回后端地址兜底 */
+try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ renderLxState(); }); }catch(e){}
 /* 启动后稍等再静默检查订阅更新：先让界面可交互，不抢首屏 */
 setTimeout(function(){ try{ checkSubUpdate({silent:true}); }catch(e){} }, 4000);
 loadFsDir().then(function(){ updateFsUi(); });
@@ -7608,6 +8099,9 @@ window.__wm={
   addChartSongs:addChartSongs, resolveTrackByName:resolveTrackByName,
   setSpMode:setSpMode, get spMode(){ return spMode; },
   __synth:function(){ return {e:synthE, f:Array.from(SYN_F.slice(0,12)), w:Array.from(SYN_W.filter(function(_,i){return i%32===0;}))}; },
+  /* 仅供测试：lx 沙箱提炼结果（v1.9.23） */
+  get lxMeta(){ return (typeof lxMeta!=='undefined')?lxMeta:null; },
+  lxLoadScript:lxLoadScript, lxImportText:lxImportText,
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },
   __chartState:function(){ return {src:chartSrcId, cur:chartCur, nCh:chartCharts.length, nSg:chartSongs.length}; },
   __chartCacheClear:function(){ try{ localStorage.removeItem(CHART_KEY); }catch(e){} },
@@ -7625,6 +8119,145 @@ window.__wm={
   get plistsRaw(){ return plists(); },
   get diskOk(){ return diskOk; }
 };
+/* ================= 网络电台（v1.9.19） =================
+   直播流：MP3 直链，原生 audio 直接播，不缓存、无进度条。
+   频谱：电台播放时 state.playing=true，drawSpectrum 的 updateSynth 会生成
+         带 ~100bpm 鼓点包络的反应式频谱驱动画面，所以频谱照样随节奏跳动。
+   清单托管 Gitee（radios.json），启动时拉取；断网用内置电台。
+   电台统一进固定的「网络电台」歌单（isRadio），和用户的歌曲歌单分开。 */
+/* 清单走 Gitee Contents API（raw 直链不回 ACAO，网页版会被 CORS 拦；Contents API 带 ACAO:*） */
+var RADIO_FEED='https://gitee.com/api/v5/repos/siwey/winamper-player/contents/radios.json';
+/* 内置兜底电台（清单拉不到时用，均为实测可用的 MP3 直链） */
+var RADIO_BUILTIN=[
+  {name:'怀集音乐之声',   url:'https://lhttp.qingting.fm/live/4804/64k.mp3', group:'音乐'},
+  {name:'清晨音乐台',     url:'https://lhttp.qingting.fm/live/4915/64k.mp3', group:'音乐'},
+  {name:'上海动感101',    url:'https://lhttp.qingting.fm/live/274/64k.mp3',  group:'音乐'},
+  {name:'江苏经典流行音乐',url:'https://lhttp.qtfm.cn/live/4938/64k.mp3',     group:'音乐'},
+  {name:'AsiaFM亚洲经典', url:'https://lhttp.qingting.fm/live/5021912/64k.mp3',group:'音乐'},
+  {name:'动听音乐台',     url:'https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3',group:'音乐'},
+  {name:'两广之声音乐台', url:'https://lhttp.qtfm.cn/live/20500149/64k.mp3',  group:'音乐'},
+  {name:'星空电台',       url:'https://lhttp-hw.qtfm.cn/live/5022379/64k.mp3',group:'音乐'},
+  {name:'SDBA Classics 94.7',url:'https://lhttp.qingting.fm/live/267/64k.mp3',group:'音乐'},
+  {name:'CNR中国之声',    url:'https://lhttp.qtfm.cn/live/15318317/64k.mp3', group:'综合'},
+  {name:'北京新闻广播',   url:'https://lhttp.qtfm.cn/live/339/64k.mp3',      group:'综合'},
+  {name:'广东珠江经济台', url:'https://lhttp.qtfm.cn/live/1259/64k.mp3',     group:'综合'},
+  {name:'安徽小说评书',   url:'https://lhttp.qtfm.cn/live/1951/64k.mp3',     group:'综合'}
+];
+var RADIO_CACHE_KEY='winamp_radio_list_v1';
+var radioList=RADIO_BUILTIN.slice();
+var radioTab='';
+var radioLoading=false;
+
+/* 打开/关闭弹窗 */
+(function(){
+  var b=$('btnRadio'), mask=$('radioMask');
+  if(!b||!mask) return;
+  b.addEventListener('click',function(){ mask.classList.add('show'); loadRadioList(false); });
+  $('btnCloseRadio').addEventListener('click',function(){ mask.classList.remove('show'); });
+  mask.addEventListener('click',function(e){ if(e.target===mask) mask.classList.remove('show'); });
+  $('btnRadioRefresh').addEventListener('click',function(){ loadRadioList(true); });
+  /* ESC 关闭电台弹窗（不干扰其它弹窗的 ESC 处理） */
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&mask.classList.contains('show')) mask.classList.remove('show');
+  });
+})();
+
+/* 拉取清单：优先本地缓存 → Gitee 在线 → 内置 */
+async function loadRadioList(force){
+  if(radioLoading) return;
+  radioLoading=true;
+  var st=$('radioStatus');
+  try{
+    if(!force){
+      var raw=localStorage.getItem(RADIO_CACHE_KEY);
+      if(raw){
+        var c=JSON.parse(raw);
+        if(c&&c.radios&&c.radios.length){ applyRadioList(c.radios); if(st) st.textContent=c.radios.length+' 个电台'; }
+      }
+    }
+  }catch(e){}
+  /* 在线拉取：走 Gitee Contents API，giteeFileText 会解 base64 成 UTF-8 文本 */
+  if(force&&st) st.textContent='正在拉取清单…';
+  try{
+    var txt=await giteeFileText(RADIO_FEED,9000);
+    if(txt){
+      var d=JSON.parse(txt);
+      if(d&&d.radios&&d.radios.length){
+        applyRadioList(d.radios);
+        try{ localStorage.setItem(RADIO_CACHE_KEY,JSON.stringify(d)); }catch(e){}
+        if(st) st.textContent=d.radios.length+' 个电台（Gitee）';
+      }
+    }
+  }catch(e){}
+  renderRadioList();
+  radioLoading=false;
+}
+function applyRadioList(list){
+  radioList=(list||[]).filter(function(x){ return x&&x.name&&x.url; }).map(function(x){
+    return {name:String(x.name).slice(0,40), url:String(x.url), group:x.group||'综合'};
+  });
+  if(!radioList.length) radioList=RADIO_BUILTIN.slice();
+}
+function renderRadioList(){
+  var tabs=$('radioTabs'), list=$('radioList');
+  if(!tabs||!list) return;
+  var groups=[];
+  radioList.forEach(function(x){ if(groups.indexOf(x.group)<0) groups.push(x.group); });
+  if(!radioTab||groups.indexOf(radioTab)<0) radioTab=groups[0]||'';
+  tabs.innerHTML=groups.map(function(g){ return '<button class="chart-tab'+(g===radioTab?' on':'')+'" data-g="'+g+'">'+g+'</button>'; }).join('');
+  Array.prototype.forEach.call(tabs.querySelectorAll('.chart-tab'),function(btn){
+    btn.addEventListener('click',function(){ radioTab=btn.getAttribute('data-g'); renderRadioList(); });
+  });
+  var shown=radioList.filter(function(x){ return x.group===radioTab; });
+  list.innerHTML=shown.map(function(x,i){
+    return '<div class="chart-row" data-i="'+radioList.indexOf(x)+'">'
+         + '<span class="chart-rank">◉</span>'
+         + '<span class="chart-name">'+escHtml(x.name)+'</span>'
+         + '<button class="chart-btn primary chart-play">播放</button></div>';
+  }).join('') || '<div class="chart-empty">暂无电台</div>';
+  Array.prototype.forEach.call(list.querySelectorAll('.chart-row'),function(row){
+    var x=radioList[parseInt(row.getAttribute('data-i'),10)];
+    row.addEventListener('click',function(){ playRadio(x); });
+  });
+}
+function escHtml(s){ return String(s||'').replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+/* 找到（或懒创建）固定的「网络电台」歌单：电台全进这里，和用户的歌曲歌单分开 */
+function radioPlaylist(){
+  var ps=plists(), idx=-1;
+  for(var i=0;i<ps.length;i++){ if(ps[i]&&ps[i].isRadio){ idx=i; break; } }
+  if(idx<0){ ps.push({name:'网络电台',isRadio:true,tracks:[]}); idx=ps.length-1; }
+  return {pl:ps[idx], idx:idx};
+}
+/* 播放电台：加入独立的「网络电台」歌单（同一台不重复加）并切过去播放 */
+function playRadio(x){
+  if(!x||!x.url) return;
+  var rp=radioPlaylist(), pl=rp.pl, idx=-1;
+  for(var i=0;i<pl.tracks.length;i++){
+    var t=pl.tracks[i];
+    if(t&&t.kind==='radio'&&(t.url===x.url||t.name===x.name)){ idx=i; break; }
+  }
+  if(idx<0){
+    pl.tracks.push({name:x.name, art:'网络电台', url:x.url, kind:'radio',
+                    meta:{}, from:x.group||'电台'});
+    idx=pl.tracks.length-1;
+  }
+  state.pl=rp.idx;                              /* 切到电台歌单：上一首/下一首都在这组电台里 */
+  try{ flushSave(); }catch(e){}
+  try{ $('radioMask').classList.remove('show'); }catch(e){}
+  toast('正在播放电台：'+x.name);
+  try{ renderPlSwitch(); }catch(e){}
+  loadTrack(idx);                               /* loadTrack 内部会 renderPl/updateDisplay */
+}
+
+/* 语言切换后重绘电台标签与列表（动态文本 i18n 不会自动覆盖） */
+(function(){
+  var prev=window.__wmAfterLang;
+  window.__wmAfterLang=function(){
+    if(typeof prev==='function'){ try{ prev(); }catch(e){} }
+    try{ renderRadioList(); }catch(e){}
+  };
+})();
 })();
 
 </script>
@@ -7638,6 +8271,8 @@ window.__wm={
 "蓝牙 / 耳机":"Bluetooth / Headset","断开自动暂停":"Pause on disconnect","重新连上继续播放":"Resume on reconnect","音效":"FX","原声":"Original","低音增强":"Bass Boost","流行":"Pop","摇滚":"Rock","古典":"Classical","电子":"Electronic","人声清晰":"Vocal Clarity","高音增强":"Treble Boost","音质":"Quality","自动（默认）":"Auto (Default)","SQ 无损":"SQ Lossless","HQ 高品":"HQ High","柱状":"Bars","歌词":"Lyrics","展开 ▾":"Expand ▾","收起 ▴":"Collapse ▴","在线匹配歌词":"Match Lyrics Online","暂无歌词":"No lyrics","打开 .lrc 歌词文件":"Open .lrc lyrics file","播放列表":"Playlist","1 首":"1 track","全部 ▾":"All ▾","默认歌单":"Default Playlist","+ 新建":"+ New","重命名":"Rename","删除":"Delete","+ 添加本地音乐":"+ Add Local Music","清空":"Clear","导出歌单":"Export Playlist","导入歌单":"Import Playlist","拖到此":"Drag here,","，或点「添加本地音乐」":"or click \"Add Local Music\"","◀ 上一页":"◀ Prev","下一页 ▶":"Next ▶","撤销":"Undo","收起":"Collapse","本机保存·无需密码":"Saved locally · no password","头像（点击圆形选择图片，可拖动位置并缩放后裁成圆形）":"Avatar (click the circle to pick an image; drag and zoom, then crop to a circle)","换头像":"Change Avatar","选择图片":"Choose Image","移除头像":"Remove Avatar","仅在本机保存，跟随当前用户。":"Saved on this device only, per user.","昵称（点击右侧 ✏️ 或直接双击名字可修改当前用户的名字）":"Nickname (click ✏️ or double-click the name to rename)","改名后歌单、头像等设置均不受影响；昵称不可为空、不可与已有用户重复。":"Renaming keeps playlists, avatar and settings. The name cannot be empty or duplicate an existing user.","切换用户（在下拉框选择用户后，可点「删除」移除该用户）":"Switch User (pick a user, then Delete to remove)","切换":"Switch","新建用户（昵称）":"New User (Nickname)","创建":"Create","数据备份（文件名带当前用户名，多人不混）":"Data Backup (filename includes the current user)","清除":"Clear","网页播放器文件":"Player File","下载当前网页播放器（.html），保存到本机即可离线使用。":"Download this player (.html) and keep it for offline use.","快速上手":"Quick Start","点右上角「全屏」可让播放器铺满整块屏幕，再点一次或按 ESC 退出。":"Click \"Fullscreen\" (top right) to fill the screen; click again or press ESC to exit.","点标题栏「用户」打开档案页，输入昵称即可「新建用户」，多人互不干扰。":"Open the profile page via the \"User\" button; type a nickname and \"Create\" a new user. Each user keeps separate data.","点圆形头像区可换头像，弹窗里可拖动位置、滚轮或双指缩放，再确认裁剪成圆形；「修改昵称」可给当前用户改名，「删除」可移除某用户。":"Click the round avatar to change it: drag, wheel/pinch to zoom, then confirm the circular crop. You can also rename or remove users there.","昵称行点右侧 ✏️ 或直接双击名字即可改名；点 ↺ 可将当前用户重置为默认昵称「访客」。":"Click ✏️ (or double-click the name) to rename; tap ↺ to reset the current user to the default name \"Guest\".","拖拽本地音乐或 .lrc 歌词到列表即可播放。":"Drag local music or .lrc lyrics onto the list to play. Use \"Download this player file\" to export an offline copy.","下载在线歌曲：长按那一行选「下载」，或点行末的下载小按钮。播放过的歌直接用播放时的缓存出文件；没播过的会重新取链接，抓到的一定是真音频（不是音频就报错，不会存下打不开的假文件）。":"Downloading online songs: long-press the row and choose \"Download\", or use the small download button. Played songs reuse the playback cache; unplayed songs fetch a fresh link and are verified as real audio.","点歌单里的一行就直接播放。想处理某一首歌：在它那行上按住不放约 0.3 秒（电脑约 0.4 秒），会弹出小菜单，里面有「播放」「下载」「移除」三个键，点「移除」即删掉这首歌，底部 6 秒内还能点「撤销」原样还原。菜单外面随便点一下、按 ESC 或滚动列表都会收起菜单。":"Double-click a row to play. Long-press a row (~0.3s) for a small menu with Play / Download / Remove. Removed songs can be restored via \"Undo\" within 6 seconds. Click outside, press ESC or scroll to dismiss the menu.","「清空」会先弹出确认框列出整单歌曲，清空后同样 6 秒内可撤销。行末的下载小按钮（鼠标悬停出现）点一下就下载，不参与长按。":"\"Clear\" first shows a confirmation listing all songs; clearing can also be undone within 6 seconds. The hover download button downloads instantly and does not trigger the long-press menu.","常见问题":"FAQ","关于":"About","数据存在哪里？":"Where is my data stored?","全部自动保存在本机，不上传网络；用户、歌单与设置退出后原样恢复。":"Everything is saved automatically on this device, nothing is uploaded. Users, playlists and settings are restored as-is after restart.","如何换头像 / 改名？":"How to change avatar / rename?","都在「用户」档案页里完成：选图后可拖动位置、滚轮或双指缩放，点金色 ✓ 圆形按钮确认裁圆；改名不影响已有歌单。":"All in the \"User\" profile page: pick an image, drag and zoom, then confirm the circular crop with the golden ✓ button. Renaming does not affect playlists.","如何删除用户？":"How to delete a user?","在「切换用户」下拉里选中该用户，再点红色「删除」按钮，会连同其歌单与设置一并清除。":"Select the user in the \"Switch User\" dropdown, then click the red \"Delete\" button; their playlists and settings are removed too.","如何快速改名 / 重置昵称？":"How to quickly rename / reset nickname?","昵称行点右侧 ✏️ 或直接双击名字即可修改；点 ↺ 可把当前用户重置为默认昵称「访客」。":"Click ✏️ (or double-click the name) to edit; tap ↺ to reset to the default name \"Guest\".","想把歌词或频谱放大看？":"Want a bigger lyrics / spectrum view?","在频谱窗上双击 → 频谱全屏，底部会同时显示当前这句和下一句歌词（单击可切换频谱风格）；在歌词区双击 → 歌词全屏，整屏滚动显示尽量多的行，屏幕正中有一条时间线：按住歌词上下拖动即可定位，松手就跳到那句的时间，播放中会自动跟随并把当前句停在时间线上。两种全屏都可以再双击任意处退出，也可以按 ESC 退出。":"Double-click the spectrum for fullscreen spectrum (current and next lyric line at the bottom; click to cycle styles). Double-click the lyrics for fullscreen lyrics with a center timeline: drag up/down to seek, release to jump to that line. Double-click anywhere, press ESC or use \"Exit Fullscreen\" to leave.","歌词搜不到怎么办？":"Lyrics not found?","点「在线匹配歌词」，弹窗最上面就是关键词输入框，已预填歌名（自动去掉了「(Live)」「【…】」这类尾巴）。搜不到就直接改：只留歌名、或写成「歌名 歌手」、或换成原唱名，改完点「搜索歌词」或按回车重搜；想还原点「用回歌名」。搜不到时提示会把光标放回输入框并选中文字，直接打字就能覆盖。搜索走接口候选池，某个接口失效会自动换下一个。实在没有，仍可用「打开 .lrc 歌词文件」挂本地歌词。":"Click \"Match Lyrics Online\": the keyword box at the top is pre-filled with the song title. If nothing is found, edit the keywords (title only, \"title artist\", or the original singer) and search again; \"Use Song Title\" restores it. Search goes through the source pool and auto-switches when one fails. You can always load local lyrics via \"Open .lrc lyrics file\".","歌单很长，怎么翻到后面？":"The playlist is long — how to page through it?","列表默认每页 10 首，底部有「◀ 上一页 / 下一页 ▶」翻页条，中间显示当前第几页；切歌时列表会自动跳到正在播放那一页，所以播到第 30 首也能一眼看到它。想看全部就点列表右上的「全部」，展开时翻页条自动隐藏，点「收起」又回到分页并停在当前曲那一页。分页只是显示方式，行号仍是真实序号，点歌、长按菜单、移除都照常。":"The list shows 10 tracks per page with a ◀ Prev / Next ▶ bar below. Switching songs auto-jumps to the playing page. Click \"All ▾\" to expand everything; \"Collapse\" returns to paging at the current track. Paging is display-only — row numbers stay real and all actions work as usual.","怎么删除某一首歌？":"How to remove a single song?","在那一行上按住约 0.3 秒（电脑约 0.4 秒）弹出小菜单，点红色的「移除」。按住了但手指/鼠标只要移动超过一点点，就还是正常滚动或点歌，不会误弹菜单。":"Long-press the row (~0.3s, ~0.4s on desktop) to open the menu and tap the red \"Remove\". If your finger moves more than a little, it stays normal scrolling — no accidental menu.","删歌会不会手滑删掉？":"Can I remove a song by accident?","不容易。移除后底部会出现「已移除「歌名」· 6 秒内可撤销」，点「撤销」整首原样回到原来的位置；如果删的正好是正在播放的那首，会自动停止播放，撤销后高亮也回到它身上（不会自己出声）。「清空」另有确认框，列出整单歌名，确认后同样 6 秒内可撤销。":"Unlikely. After removal a bar shows \"Removed … · undo within 6s\"; \"Undo\" restores it in place. If it was playing, playback stops and the highlight returns after undo. \"Clear\" has its own confirmation and is also undoable for 6 seconds.","哪些设置会被记住？":"Which settings are remembered?","皮肤外观、音量、随机播放、循环模式、音效预设与开关、频谱风格（霓虹/极光/星环/烈焰/星粒）、在线音质、当前歌单与列表位置，以及歌单「全部」和歌词「展开」这两个开关，都会按用户分别自动保存。注意：自动保存只存设置与在线曲目，本地音乐本体不进自动保存（刷新后需重新挂载）。":"Skin, volume, shuffle, loop mode, FX preset and switch, spectrum style, online quality, current playlist and position, plus the \"All\" and \"Expand\" toggles — all saved per user and included in the \"Export all data\" backup. Browser auto-save keeps settings and online tracks only (local files must be re-mounted after refresh); \"Export all data\" embeds local music into the backup for a full restore.","下载在线歌曲得到的是打不开的文件？":"Downloaded online songs won't open?","已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。":"This no longer happens. Played songs download straight from the playback cache; unplayed ones fetch a fresh link by current quality and the result is verified as real audio — error pages (HTML/JSON) are rejected and you are asked to play once first.","以后接口地址变了怎么办？":"What if API URLs change?","不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「Add & Probe」，可用的会自动加入并记住，「Clear Custom」可恢复成内置那几个。":"You don't need to test manually. The built-in source pool auto-tries the next API on failure and remembers working ones. If all fail, open \"API Sources\" (top right), paste new URLs (one per line) and click \"Add & Probe\"; \"Clear Custom\" restores the built-ins. The panel shows each source as \"in use / standby\" and \"ok / dead\".","接口全挂了，能自动更新吗？":"All sources dead — can they be updated automatically?","能。点右上「API源」，在\"订阅清单地址\"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。":"Yes. Open \"API Sources\", enter a direct .json feed URL and click \"Fetch Feed\": all URLs are imported and probed, working ones remembered. Click \"Export List\" to generate your own feed (JSON) to host anywhere; re-fetching syncs updates. For safety, .js plugin scripts inside a feed are skipped — unknown code is never executed.","反馈与留言":"Feedback & Comments","遇到问题、想要新功能，或者想留句话？欢迎到 Gitee 仓库留言，作者和其他用户都能看到和回复。":"Found a bug, want a new feature, or just want to say hi? Leave a message on our Gitee repo — the author and other users can see and reply.","提个问题 / 留言":"Report an issue / Leave a message","看看别人说了什么":"See what others said","项目主页":"Project home","如何离线保存播放器？":"How to save the player offline?","档案页底部「下载这个播放器文件」可导出当前 .html，双击即可离线运行。":"Use \"Download this player file\" at the bottom of the profile page to export the .html; double-click it to run offline.","退出全屏":"Exit Fullscreen","确认":"Confirm","取消":"Cancel","搜索歌词":"Search Lyrics","用回歌名":"Use Song Title","正在搜索…":"Searching…","拖动移动 · 滚轮/双指缩放":"Drag to move · Wheel/pinch to zoom","缩小":"Zoom out","放大":"Zoom in","按住图片拖动可以把人脸对准圆形选区，滚轮、双指或下方滑杆可缩放；圆圈内即为最终头像。":"Drag the image to center the face in the circle; zoom with wheel, pinch or the slider below. Inside the circle is the final avatar.","已自动恢复本地数据":"Local data restored","本地":"Local","在线":"Online","加载中…":"Loading…","搜索中…":"Searching…","无结果 —— 改个关键词再搜，或用「打开 .lrc 歌词文件」":"No results — try other keywords, or \"Open .lrc lyrics file\"",
 "排行榜":"Charts","音乐排行榜：把榜单歌曲加入歌单播放":"Music charts: add chart songs to a playlist","榜单来源":"Source","网易云（官方榜单）":"NetEase (official charts)","酷狗（官方榜单）":"Kugou (official charts)","↻ 刷新":"↻ Refresh","强制刷新（忽略当天缓存）":"Force refresh (ignore today's cache)","全部加入歌单":"Add All","把当前榜单全部歌曲加入当前歌单（自动跳过已有）":"Add every song of this chart to the current playlist (duplicates skipped)","加入当前歌单":"Add to current playlist","加入歌单后点歌即可播放：播放器会自动搜索这首歌，接上现有的播放、缓存、歌词链路；重复的歌会自动跳过。":"After adding, tap a song to play: the player searches for it automatically and reuses the usual playback, caching and lyrics pipeline; duplicates are skipped.",
 "刷新中…":"Refreshing…","正在获取榜单列表…":"Fetching charts…","榜单暂时不可用，稍后再试或点「↻ 刷新」重试":"Charts unavailable right now — try again later or tap \"↻ Refresh\"","没有可加入的歌曲":"Nothing to add","当前榜单还没有可用曲目":"This chart has no songs yet",
+/* v1.9.19 网络电台 */
+"电台":"Radio","网络电台":"Internet Radio","直播流 · 直连播放":"Live stream · direct play","刷新清单":"Refresh list","正在拉取清单…":"Fetching list…","个电台":"stations","个电台（Gitee）":"stations (Gitee)","播放":"Play","暂无电台":"No stations","正在播放电台：":"Playing station: ","直播":"LIVE","◉":"◉",
 /* ---- v1.8.20 更新通道（正式版 / 测试版） ---- */
 "更新通道":"Channel","正式版":"Stable","测试版":"Beta",
 "测试版更新更早，可能不稳定；用一阵没问题再转正式版":"Beta builds arrive earlier and may be unstable; switch back to Stable once they prove fine",
@@ -7652,7 +8287,9 @@ window.__wm={
   "10 段专业均衡器（31Hz ~ 16kHz），范围 −12 ~ +12 dB。曲线为实时频响示意；预设按钮立刻套用，拖动任意滑块自动切到「自定义」。EQ 提升较多时前级会自动预降，避免爆音。":"10-band EQ (31Hz ~ 16kHz), ±12 dB. The curve is a live response preview; presets apply instantly, and dragging any slider switches to \"Custom\". Preamp auto-dips on large boosts to avoid clipping.",
   "爵士":"Jazz","影院":"Cinema","柔和":"Soft","响度":"Loudness",
   "霓虹":"Neon","极光":"Aurora","星环":"Ring","烈焰":"Flame","星粒":"Stardust",
-  "自动换源搜索":"Auto Switch Source","API源":"API Sources","检查更新":"Check Updates","检查有没有新版本；发现新版可一键下载安装，歌单和数据都会保留。":"Check for a newer version. If found, download and install it in one tap — playlists and data are kept.",
+  "自动换源搜索":"Auto Switch Source","API源":"API Sources","检查更新":"Check Updates",
+  /* v1.9.21 lx 音源导入（只解析后端地址，不执行脚本） */
+  "导入 lx 音源":"Import lx source","清除 lx":"Clear lx","解析中…":"Parsing…","检查有没有新版本；发现新版可一键下载安装，歌单和数据都会保留。":"Check for a newer version. If found, download and install it in one tap — playlists and data are kept.",
   "订阅：未设置（填地址后可自动检查更新）":"Feed: not set (add a URL to auto-update)",
   "展开歌词 ▾":"Expand Lyrics ▾","在线搜索匹配歌词":"Search Lyrics Online",
   "歌单":"Playlist","❤ 收藏":"♥ Favs","最近播放":"Recent",

@@ -294,9 +294,22 @@ function parseLxBase(txt){
 /* 用 lx 后端把一首歌换成直链；name/art/songmid 都从 track 上来。
    quality 不写死 high：实测未授信时一律降 320k，写 flac/master 也拿不到，反而显慢。 */
 async function lxResolve(tr, want){
-  if(!lxBase||!tr||!tr.meta||!tr.meta.id) return null;
+  if(!tr||!tr.meta||!tr.meta.id) return null;
   const qMap={ auto:'320k','128':'128k','192':'192k','320':'320k', sq:'flac', hq:'320k' };
   const q=qMap[want]||'320k';
+  /* 轨道1：沙箱里跑提炼出的取链函数（可能返回母带/FLAC，取决于音源与授信）。
+     星海这类脚本 info 格式是 { musicInfo:{id/songmid/hash,name,singer,...}, type }。 */
+  if(typeof lxMeta!=='undefined' && lxMeta && typeof lxCall==='function'){
+    const mi={id:tr.meta.id, songmid:tr.meta.id, name:tr.name||'', singer:tr.art||'',
+              hash:tr.meta.hash||'', albumName:tr.meta.album||'', interval:tr.meta.interval||''};
+    try{
+      const r=await lxCall('musicUrl','wy',{musicInfo:mi,type:q});
+      const u=r && (r.url||r.source_url);
+      if(u) return {url:u, exact:false};
+    }catch(e){}
+  }
+  /* 轨道2：没有沙箱结果时，直接用后端简单请求兜底（不依赖自定义头/CORS 授信）。 */
+  if(!lxBase) return null;
   const params='source=wy&name='+encodeURIComponent(tr.name||'')
     +'&singer='+encodeURIComponent(tr.art||'')
     +'&songmid='+encodeURIComponent(tr.meta.id)
@@ -307,36 +320,70 @@ async function lxResolve(tr, want){
 }
 function renderLxState(){
   const box=$('lxState'); if(!box) return;
-  box.textContent = lxBase ? ('已导入 lx 后端：'+lxBase+'\n（仅在常规接口取链失败时兜底；不执行任何脚本代码）')
-                           : '未导入 lx 音源。';
+  const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
+  const metaTxt=(typeof lxMetaText==='function')?lxMetaText():'';
+  if(metaTxt){
+    box.textContent=metaTxt+(lxBase?'\n后端兜底：'+lxBase:'')+'\n（沙箱隔离运行；取链失败自动回退内置源）';
+  }else if(lxBase){
+    box.textContent='已导入 lx 后端：'+lxBase+'\n（未装载脚本，仅在常规接口取链失败时按后端取链兜底）';
+  }else{
+    box.textContent='未导入 lx 音源。';
+  }
 }
-/* 导入：优先把输入当网址直接抓回文本再解析；抓不到就把输入本身当脚本文本解析。 */
+/* 统一装载入口：吃进脚本文本 → 沙箱提炼 + 后端解析双轨，任一成功即导入。 */
+async function lxImportText(txt,label){
+  txt=String(txt||'').trim();
+  const base=parseLxBase(txt);                       /* 轨道1：只读解析后端地址（永远先做，最稳） */
+  if(base){ lxBase=base; saveLx(); }
+  /* 轨道2：沙箱装载并提炼（可能失败，失败不影响轨道1） */
+  let meta=null;
+  try{ meta=await lxLoadScript(txt); }catch(e){}
+  renderLxState();
+  if(meta) toast('已装载并提炼：'+meta.name+(meta.version?' '+meta.version:''),'ok');
+  else if(base) toast('已导入 lx 后端：'+base+'（脚本未能在沙箱跑起，已按后端取链兜底）','ok');
+  else toast('没能识别这段内容：既读不出后端地址，也无法在沙箱装载。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
+  return !!(meta||base);
+}
+/* 导入按钮：网址→抓文本；后端地址→直接采用；脚本文本→交给统一入口。 */
 $('btnLxImport').addEventListener('click',async function(){
   const inp=$('lxImport'); const raw=String((inp&&inp.value)||'').trim();
-  if(!raw){ toast('请先粘贴 .js 文件的网址或内容','warn'); return; }
-  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='解析中…';
+  if(!raw){ toast('请先选 .js 文件，或粘贴网址 / 脚本内容','warn'); return; }
+  const btn=this, old=btn.disabled; btn.disabled=true; btn.textContent='装载中…';
   let txt=raw;
   if(/^https?:\/\/\S+$/i.test(raw)){
-    /* 输入本身就是后端地址（含 /lx/api）→ 直接采用，别去 fetch 它（抓回来的是 JSON，反而解析不出） */
     const direct=raw.replace(/\/+$/,'');
     if(/\/lx\/api/i.test(direct)){
-      lxBase=direct+'/'; saveLx(); renderLxState();
-      btn.disabled=old; btn.textContent='导入 lx 音源'; toast('已导入 lx 后端：'+lxBase,'ok');
+      /* 直接给后端地址：没有脚本可提炼，只存后端 */
+      lxBase=direct+'/'; saveLx();
+      try{ lxKillWorker(); }catch(e){}
+      btn.disabled=old; btn.textContent='装载并提炼'; renderLxState(); toast('已导入 lx 后端：'+lxBase,'ok');
       if(inp) inp.value=''; return;
     }
-    /* 否则当作 .js 文件网址，抓回文本内容再解析 */
     const got=await fetchText(raw);
     if(got) txt=got;
+    else { btn.disabled=old; btn.textContent='装载并提炼'; toast('抓不到该网址的内容，请检查地址','err'); return; }
   }
-  const base=parseLxBase(txt);
-  btn.disabled=old; btn.textContent='导入 lx 音源';
-  if(!base){ toast('没能从内容里识别出后端地址。请确认这是 lx 音源脚本，或直接填后端地址（含 /lx/api/）','err'); return; }
-  lxBase=base; saveLx(); renderLxState();
-  toast('已导入 lx 后端：'+base+'（不执行脚本，仅取链兜底）','ok');
+  await lxImportText(txt);
+  btn.disabled=old; btn.textContent='装载并提炼';
   if(inp) inp.value='';
 });
+/* 选本地 .js 文件：读成文本塞进输入框并自动装载。 */
+if($('lxFile')) $('lxFile').addEventListener('change',async function(){
+  const f=this.files&&this.files[0]; if(!f) return;
+  toast('正在装载 '+f.name+' …');
+  try{
+    const txt=await f.text();
+    const inp=$('lxImport'); if(inp) inp.value=txt;
+    await lxImportText(txt);
+  }catch(e){ toast('读取文件失败：'+(e&&e.message||e),'err'); }
+  this.value='';
+});
 $('btnLxClear').addEventListener('click',function(){
-  lxBase=''; saveLx(); renderLxState(); toast('已清除导入的 lx 音源');
+  lxBase=''; saveLx();
+  try{ lxKillWorker(); }catch(e){}
+  try{ localStorage.removeItem(LX_SCRIPT_KEY); }catch(e){}
+  if($('lxFile')) $('lxFile').value='';
+  renderLxState(); toast('已清除导入的 lx 音源');
 });
 
 async function resolveOnlineUrl(tr, cancelled){

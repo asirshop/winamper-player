@@ -366,7 +366,11 @@ function applyImportData(text, fname){
     const p=JSON.parse(text);
     if(!p||!p.profiles) throw 0;
     for(const k in p.profiles){
-      p.profiles[k].plists=(p.profiles[k].plists||[]).map(pl=>({name:pl.name,tracks:hydrateTracks(pl.tracks)}));
+      p.profiles[k].plists=(p.profiles[k].plists||[]).map(pl=>{
+        const o={name:pl.name,tracks:hydrateTracks(pl.tracks)};
+        if(pl.isRadio) o.isRadio=true;
+        return o;
+      });
     }
     const had=Object.keys(store.profiles||{});
     store=p; ensureProfiles(); saveStore(); applyProfile(); renderPl(); renderProfileSel(); refreshUserUI();

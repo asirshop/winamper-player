@@ -22,10 +22,11 @@ function renderPl(){
   if(btn){ btn.style.display = pl.tracks.length>10 ? '' : 'none'; btn.textContent = plExpand ? '收起 ▴' : '全部 ▾'; }
   const rowHtml=(tr,i)=>{
     const cur=i===state.track?' cur':'';
-    const tag=tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>';
+    const isRadio=tr.kind==='radio';
+    const tag=isRadio?'<span class="pl-badge-radio">电台</span>':(tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>');
     return '<div class="pl-row'+cur+'" data-i="'+i+'" title="点一下播放 · 长按出菜单（播放 / 下载 / 移除）"><span class="pl-idx">'+(i+1)+'</span>'+tag
       +'<span class="pl-name">'+esc(tr.name)+'</span><span class="pl-art">'+esc(tr.art||'')+'</span>'
-      +'<span class="pl-time">'+esc(tr.time||'')+'</span>'+favBtnHtml(tr)+'<button class="dl-btn" data-dl="'+i+'" title="下载到本地">'+dlSvg+'</button></div>';
+      +'<span class="pl-time">'+esc(tr.time||'')+'</span>'+favBtnHtml(tr)+(isRadio?'':'<button class="dl-btn" data-dl="'+i+'" title="下载到本地">'+dlSvg+'</button>')+'</div>';
   };
   const total=pl.tracks.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
   if(plPage>pages-1) plPage=pages-1;
@@ -118,7 +119,7 @@ function renderVirtualList(){
     ? '<div class="vlist-tools"><button id="vFavToPl">⤓ 存为歌单</button><span class="vt-hint">收藏只是快捷入口，歌曲本体不会重复占用；转成歌单后可自由增删排序</span></div>'
     : '<div class="vlist-tools"><button id="vRecentClear">清空记录</button><span class="vt-hint">仅清除播放记录，不影响歌单与收藏</span></div>';
   list.innerHTML = tools + arr.map((tr,i)=>{
-    const tag=tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>';
+    const tag=tr.kind==='radio'?'<span class="pl-badge-radio">电台</span>':(tr.kind==='local'?'<span class="pl-badge-local">本地</span>':'<span class="pl-tag">在线</span>');
     return '<div class="pl-row" data-vi="'+i+'" title="点一下播放 · 长按出菜单">'
       + '<span class="pl-idx">'+(i+1)+'</span>'+tag
       + '<span class="pl-name">'+esc(tr.name||'')+'</span><span class="pl-art">'+esc(tr.art||'')+'</span>'
@@ -264,7 +265,7 @@ function openRowMenu(row){
   mk(favOn?'取消收藏':'收藏', favOn?'rm-fav on':'rm-fav', function(){ toggleFav(tr); });
   if(isVirtual){
     mk('播放','',function(){ playVirtual(tr); });
-    mk('下载','',function(){ downloadTrack(tr); });
+    if(tr.kind!=='radio') mk('下载','',function(){ downloadTrack(tr); });   /* 电台是直播流，不能下载 */
     mk('移除','rm-del',function(){
       const p=curProf();
       const arr = plView==='fav' ? p.favs : p.recent;
@@ -273,7 +274,7 @@ function openRowMenu(row){
     });
   }else{
     mk('播放','',function(){ const i=currentPl().tracks.indexOf(tr); if(i>=0) loadTrack(i); });
-    mk('下载','',function(){ downloadTrack(tr); });
+    if(tr.kind!=='radio') mk('下载','',function(){ downloadTrack(tr); });   /* 电台是直播流，不能下载 */
     mk('移除','rm-del',function(){ removeOne(tr); });
   }
   document.body.appendChild(mask); document.body.appendChild(menu);
@@ -363,6 +364,8 @@ $('plList').addEventListener('click',function(e){
    这样上一首/下一首、循环、随机等逻辑仍然可用，又不会污染用户自己的歌单。 */
 function playVirtual(tr){
   if(!tr) return;
+  /* 电台曲目一律走独立的「网络电台」歌单，绝不混进用户自己的歌曲歌单 */
+  if(tr.kind==='radio'){ if(typeof radioPlaylist==='function') playRadio(tr); return; }
   const pl=currentPl();
   let idx=pl.tracks.findIndex(t=>favKey(t)===favKey(tr));
   if(idx<0){
@@ -443,6 +446,7 @@ $('plNew').addEventListener('click',()=>{
 });
 $('plRename').addEventListener('click',()=>{ const name=prompt('歌单名称',currentPl().name); if(name&&name.trim()){ currentPl().name=name.trim(); savePrefs(); renderPlSwitch(); toast('已重命名'); } });
 $('plDelPl').addEventListener('click',()=>{
+  if(currentPl()&&currentPl().isRadio){ toast('「网络电台」是固定清单，不能删除','warn'); return; }
   if(plists().length<=1){ toast('至少保留一个歌单','warn'); return; }
   if(!confirm('删除歌单「'+currentPl().name+'」？')) return;
   plists().splice(state.pl,1); if(state.pl>=plists().length) state.pl=0; state.track=-1;

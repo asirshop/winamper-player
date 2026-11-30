@@ -141,6 +141,8 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
   padding: 0 4px; flex: 0 0 auto; }
 .pl-row .pl-badge-local { font-size: 10px; color: var(--warn); border: 1px solid var(--warn); border-radius: 3px;
   padding: 0 4px; flex: 0 0 auto; }
+.pl-row .pl-badge-radio { font-size: 10px; color: var(--gold); border: 1px solid var(--gold-lo); border-radius: 3px;
+  padding: 0 4px; flex: 0 0 auto; }
 .pl-row .pl-name { flex: 1 1 auto; min-width: 0; color: var(--play-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-row .pl-art { color: var(--play-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .pl-row .pl-time { color: var(--play-dim); font-size: 11px; flex: 0 0 auto; }

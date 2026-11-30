@@ -1,6 +1,8 @@
 /* ================= 初始化 ================= */
 LS_OK=lsAvailable();
 loadSources(); renderSrcState(); renderSubMeta();
+/* v1.9.23：恢复上次装载的 lx 音源脚本到沙箱（异步，不阻塞首屏）；失败则退回后端地址兜底 */
+try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ renderLxState(); }); }catch(e){}
 /* 启动后稍等再静默检查订阅更新：先让界面可交互，不抢首屏 */
 setTimeout(function(){ try{ checkSubUpdate({silent:true}); }catch(e){} }, 4000);
 loadFsDir().then(function(){ updateFsUi(); });

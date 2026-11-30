@@ -378,6 +378,9 @@ window.__wm={
   addChartSongs:addChartSongs, resolveTrackByName:resolveTrackByName,
   setSpMode:setSpMode, get spMode(){ return spMode; },
   __synth:function(){ return {e:synthE, f:Array.from(SYN_F.slice(0,12)), w:Array.from(SYN_W.filter(function(_,i){return i%32===0;}))}; },
+  /* 仅供测试：lx 沙箱提炼结果（v1.9.23） */
+  get lxMeta(){ return (typeof lxMeta!=='undefined')?lxMeta:null; },
+  lxLoadScript:lxLoadScript, lxImportText:lxImportText,
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },
   __chartState:function(){ return {src:chartSrcId, cur:chartCur, nCh:chartCharts.length, nSg:chartSongs.length}; },
   __chartCacheClear:function(){ try{ localStorage.removeItem(CHART_KEY); }catch(e){} },

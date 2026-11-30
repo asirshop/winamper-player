@@ -95,9 +95,10 @@
       <button id="btnExportSub" title="把当前接口清单导出成 JSON，放到任意可公开访问的地址即可当订阅源">导出清单</button>
       <button id="btnCheckSub" title="立即检查订阅清单有没有新版本（有变化会自动应用）">检查更新</button>
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6">订阅清单只认「接口地址」，不会加载或执行清单里的 .js 插件脚本（避免执行来路不明的代码）。</span>
-      <span style="flex:1 1 100%;font-size:10px;line-height:1.6;border-top:1px solid var(--chrome-edge);padding-top:6px;margin-top:2px">导入 lx 音源（如星海音乐源）：把 .js 文件的网址或内容贴进来，只读取里面的后端地址，<b>不执行脚本代码</b>；取链失败时用它兜底。</span>
+      <span style="flex:1 1 100%;font-size:10px;line-height:1.6;border-top:1px solid var(--chrome-edge);padding-top:6px;margin-top:2px">导入 lx 音源（如星海音乐源）：选本地 .js 文件，或贴网址/内容。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源/平台/音质/取链能力；跑不起来时退回「只读取后端地址」兜底。脚本碰不到你的歌单和账号。</span>
+      <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
       <input type="text" id="lxImport" placeholder=".js 文件网址，或直接粘贴 .js 文件内容（自动识别后端地址）">
-      <button id="btnLxImport" title="解析 .js 里的后端地址并保存，不执行任何代码">导入 lx 音源</button>
+      <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力；失败时只读后端地址">装载并提炼</button>
       <button id="btnLxClear" title="清除已导入的 lx 音源">清除 lx</button>
       <pre id="lxState" class="api-state"></pre>
       <pre id="apiSrcState" class="api-state"></pre>
@@ -356,7 +357,7 @@
       </div>
       <div class="chart-tabs" id="radioTabs"></div>
       <div class="chart-list" id="radioList"></div>
-      <p class="chart-hint">电台是直播音频流：点一下直接播放，不缓存、不接频谱、没有进度条（直播无法拖动）。列表来自 Gitee 公开清单，断网时用内置电台。</p>
+      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。列表来自 Gitee 公开清单，断网时用内置电台。</p>
     </div>
   </div>
 </div>
@@ -491,7 +492,7 @@
         <dt>下载在线歌曲得到的是打不开的文件？</dt><dd>已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。</dd>
         <dt>以后接口地址变了怎么办？</dt><dd>不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「添加并探测」，可用的会自动加入并记住，「清空自定义」可恢复成内置那几个。面板里会列出每个接口是"正在用/备用"和"可用/失效"。</dd>
         <dt>接口全挂了，能自动更新吗？</dt><dd>能。点右上「API源」，在"订阅清单地址"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。</dd>
-        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板底部的「导入 lx 音源」把 .js 文件的网址（或文件内容本身）贴进去，点导入即可。播放器<b>只读取脚本里的后端地址，绝不执行任何代码</b>；导入的后端仅作为取链兜底：平时仍用内置接口搜索和取链，只有常规接口都取不到播放地址时，才拿歌名/歌手去这个后端换直链。所以它不会顶替现有音源，只是多一条后路。</dd>
+        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板底部可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面），状态栏会显示提炼结果；取链时优先调用脚本自己的取链函数。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
       <label style="margin-top:12px">关于</label>
       <div class="modal-tip" style="font-size:11px;color:var(--txt-dim);">
         WINAMPER 金玉版 · 本地音乐播放器<br>
@@ -634,6 +635,7 @@
 /* @include js/10-update.js */
 /* @include js/11-profile.js */
 /* @include js/12-search.js */
+/* @include js/18-lx-sandbox.js */
 /* @include js/13-responsive.js */
 /* @include js/14-init.js */
 /* @include js/15-chart.js */
