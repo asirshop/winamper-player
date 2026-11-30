@@ -97,7 +97,7 @@
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6">订阅清单只认「接口地址」，不会加载或执行清单里的 .js 插件脚本（避免执行来路不明的代码）。</span>
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6;border-top:1px solid var(--chrome-edge);padding-top:6px;margin-top:2px">导入 lx 音源（如星海音乐源）：选本地 .js 文件，或贴网址/内容。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源/平台/音质/取链能力；跑不起来时退回「只读取后端地址」兜底。脚本碰不到你的歌单和账号。</span>
       <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
-      <input type="text" id="lxImport" placeholder=".js 文件网址，或直接粘贴 .js 文件内容（自动识别后端地址）">
+      <textarea id="lxImport" rows="3" placeholder=".js 文件网址，或直接粘贴 .js 脚本全文（多行会原样保留，不会破坏代码）" style="flex:1 1 100%;font-family:Consolas,Menlo,monospace;min-height:56px;resize:vertical"></textarea>
       <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力；失败时只读后端地址">装载并提炼</button>
       <button id="btnLxClear" title="清除已导入的 lx 音源">清除 lx</button>
       <pre id="lxState" class="api-state"></pre>

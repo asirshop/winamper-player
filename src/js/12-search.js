@@ -373,7 +373,9 @@ if($('lxFile')) $('lxFile').addEventListener('change',async function(){
   toast('正在装载 '+f.name+' …');
   try{
     const txt=await f.text();
-    const inp=$('lxImport'); if(inp) inp.value=txt;
+    /* 直接用文件原文装载，不塞回输入框（避免任何单行控件破坏换行）；
+       只在输入框为空时顺手回填一份纯文本预览，方便用户看清选了什么。 */
+    const inp=$('lxImport'); if(inp && !inp.value.trim()) inp.value=txt.slice(0,2000);
     await lxImportText(txt);
   }catch(e){ toast('读取文件失败：'+(e&&e.message||e),'err'); }
   this.value='';

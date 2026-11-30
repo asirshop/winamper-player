@@ -1323,7 +1323,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6">订阅清单只认「接口地址」，不会加载或执行清单里的 .js 插件脚本（避免执行来路不明的代码）。</span>
       <span style="flex:1 1 100%;font-size:10px;line-height:1.6;border-top:1px solid var(--chrome-edge);padding-top:6px;margin-top:2px">导入 lx 音源（如星海音乐源）：选本地 .js 文件，或贴网址/内容。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源/平台/音质/取链能力；跑不起来时退回「只读取后端地址」兜底。脚本碰不到你的歌单和账号。</span>
       <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
-      <input type="text" id="lxImport" placeholder=".js 文件网址，或直接粘贴 .js 文件内容（自动识别后端地址）">
+      <textarea id="lxImport" rows="3" placeholder=".js 文件网址，或直接粘贴 .js 脚本全文（多行会原样保留，不会破坏代码）" style="flex:1 1 100%;font-family:Consolas,Menlo,monospace;min-height:56px;resize:vertical"></textarea>
       <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力；失败时只读后端地址">装载并提炼</button>
       <button id="btnLxClear" title="清除已导入的 lx 音源">清除 lx</button>
       <pre id="lxState" class="api-state"></pre>
@@ -5396,9 +5396,13 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.23';
-const APP_CODE = 114;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.24';
+const APP_CODE = 115;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.24', code:115, date:'2026-12-01', notes:[
+    '修复 lx 音源「贴脚本内容装载」识别不了：输入框从单行改为多行文本框，脚本文本里的换行不再被压掉（此前 999 行被挤成一行，// 注释会吞掉后续代码，导致脚本跑不起来只回退到后端地址）。',
+    '选本地 .js 文件装载改用文件原文，不再经输入框中转；贴内容与选文件两种方式现在都能正确提炼音源能力。'
+  ]},
   { v:'1.9.23', code:114, date:'2026-11-30', notes:[
     'lx 音源导入升级为「装载并提炼」：可直接选本地 .js 文件，播放器在隔离沙箱里装载脚本，自动提炼音源名称、版本、平台、音质与支持的能力（取链/歌词/封面），并在取链时优先调用脚本自己的取链函数。',
     '沙箱与主线程隔离，脚本碰不到歌单、账号和本机文件；跑不起来时自动退回「只读后端地址」兜底，取不到链再回退内置源，导入坏脚本不影响播放。',
@@ -5733,9 +5737,6 @@ const CHANGELOG = [
   ]},
   { v:'1.3.16', code:21, date:'2026-11-03', notes:[
     '移除听歌识曲功能（依赖的国外服务无法访问），界面恢复为上一版搜索面板。'
-  ]},
-  { v:'1.3.14', code:19, date:'2026-11-03', notes:[
-    '页脚改为两排居中显示：第一排播放器名称+版本号，第二排「用爱发电 · 免费无广告 · By Siwey」。'
   ]},
 ];
 
@@ -6812,7 +6813,9 @@ if($('lxFile')) $('lxFile').addEventListener('change',async function(){
   toast('正在装载 '+f.name+' …');
   try{
     const txt=await f.text();
-    const inp=$('lxImport'); if(inp) inp.value=txt;
+    /* 直接用文件原文装载，不塞回输入框（避免任何单行控件破坏换行）；
+       只在输入框为空时顺手回填一份纯文本预览，方便用户看清选了什么。 */
+    const inp=$('lxImport'); if(inp && !inp.value.trim()) inp.value=txt.slice(0,2000);
     await lxImportText(txt);
   }catch(e){ toast('读取文件失败：'+(e&&e.message||e),'err'); }
   this.value='';

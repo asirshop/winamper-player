@@ -1,10 +1,9 @@
 {
-  "version": "1.9.23",
-  "code": 114,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.23/winamper-gold-v1.9.23.apk",
+  "version": "1.9.24",
+  "code": 115,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.24/winamper-gold-v1.9.24.apk",
   "notes": [
-    "lx 音源导入升级为装载并提炼：可选本地 .js 文件，沙箱装载后自动提炼音源/平台/音质/能力",
-    "隔离沙箱运行，碰不到歌单和账号；失败自动回退后端兜底与内置源",
-    "file:// 等不支持沙箱的环境自动降级为解析式导入"
+    "修复 lx 音源贴脚本内容识别不了：输入框改为多行，换行不再被压掉，字符不会破坏代码",
+    "选本地 .js 文件改用文件原文装载，贴内容与选文件两种方式都能正确提炼音源能力"
   ]
 }
