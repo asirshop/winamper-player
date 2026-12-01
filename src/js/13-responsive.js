@@ -33,7 +33,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
    竖屏时原样搬回 .trow2。DOM 位置换了但事件监听是绑在按钮本身上的，功能不受影响。 */
 (function(){
   const mq=window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-  const IDS=['btnFavNow','btnSleep','btnShuffle','btnRepeat'];
+  const IDS=['btnFavNow','btnSleep','btnShuffle','btnRepeat','btnRelinkLx'];
   function syncTransport(){
     const row=document.querySelector('.ctl > .trow2') || document.querySelector('.trow2');
     const trans=document.querySelector('.transport');

@@ -114,10 +114,14 @@
       return core
         .replace(/共 (\d+) 个接口，失效会自动跳到下一个（lx 音源只取链，不参与搜索）。/g,'$1 source(s) total; dead ones auto-skip (lx source: URL only, not for search).')
         .replace(/共 (\d+) 个接口，失效会自动跳到下一个。/g,'$1 source(s) in total; dead ones auto-skip.')
+        .replace(/说明：播放器已支持 lx 音源参与搜索与取链。/g,'Note: the player supports lx sources for both search and URL resolution.')
+        .replace(/当前 lx 脚本声明了 search 能力，搜索时会被优先调用。/g,'The loaded lx script declares search support and is tried first when searching.')
+        .replace(/当前 lx 脚本只声明了取链能力（没有 search），所以只用于取链——换用支持搜索的 lx 脚本即可一并搜索。/g,'The loaded lx script declares URL-only support (no search), so it is used for links only — use a script with search support to search too.')
+        .replace(/尚未装载 lx 脚本：在上方「装载并提炼」导入 .js 后，若脚本带 search 能力即可参与搜索。/g,'No lx script loaded: import a .js above; if it declares search support it will join search.')
         .replace(/正在用/g,'IN USE').replace(/未探测/g,'NOT PROBED')
         .replace(/可用(?!\/)/g,'OK').replace(/失效/g,'DEAD')
         .replace(/备用/g,'standby')
-        .replace(/仅取链/g,'URL only').replace(/lx 音源/g,'lx source');
+        .replace(/取链\+搜索/g,'URL+search').replace(/仅取链/g,'URL only').replace(/lx 音源/g,'lx source');
     }
     return null; /* 无词条则保持原文 */
   }

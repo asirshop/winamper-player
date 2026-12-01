@@ -82,7 +82,7 @@
     </div>
     <div class="api-cfg" id="apiCfg">
       <span class="src-dot ok" id="srcDot" title="当前接口源可用状态"></span>
-      <span style="flex:1 1 100%;font-size:10px;line-height:1.6">① 导入 lx 音源（如星海音乐源，可选）：选本地 .js 文件，或贴网址 / 内容，点「装载并提炼」。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源 / 平台 / 音质 / 取链能力；跑不起来也能静态读出信息。装载成功后会<b>自动加入下面的源池</b>，换源取链时按顺序使用，<b>不用再点「添加并探测」</b>。注：lx 后端只取链、不搜索；脚本碰不到你的歌单和账号。</span>
+      <span style="flex:1 1 100%;font-size:10px;line-height:1.6">① 导入 lx 音源（如星海音乐源，可选）：选本地 .js 文件，或贴网址 / 内容，点「装载并提炼」。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源 / 平台 / 音质 / 取链与搜索能力；跑不起来也能静态读出信息。装载成功后会<b>自动加入下面的源池</b>，换源取链时按顺序使用，<b>不用再点「添加并探测」</b>。脚本若声明了 search 能力还能<b>参与搜索</b>（星海只声明取链，故只用于取链）。脚本碰不到你的歌单和账号。</span>
       <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
       <textarea id="lxImport" rows="3" placeholder=".js 文件网址，或直接粘贴 .js 脚本全文（多行会原样保留，不会破坏代码）" style="flex:1 1 100%;font-family:Consolas,Menlo,monospace;min-height:56px;resize:vertical"></textarea>
       <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力，成功后自动加入源池">装载并提炼</button>
@@ -184,6 +184,7 @@
           <button class="tbtn" id="btnSleep" title="定时关闭" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg><span id="sleepLeft" style="position:absolute;right:2px;bottom:1px;font:700 9px/1 Consolas,monospace;color:var(--accent-hi)"></span></button>
           <button class="tbtn mode-on" id="btnShuffle" title="随机播放：开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
           <button class="tbtn mode-on" id="btnRepeat" title="循环模式：关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span class="mode-badge" id="repeatBadge"></span></button>
+          <button class="tbtn" id="btnRelinkLx" title="换源取链：用已导入的 lx 音源（如星海）为当前在线歌曲重新取链并从原位置续播"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg></button>
         </div>
 
         <div class="seek">
@@ -494,7 +495,7 @@
         <dt>下载在线歌曲得到的是打不开的文件？</dt><dd>已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。</dd>
         <dt>以后接口地址变了怎么办？</dt><dd>不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「添加并探测」，可用的会自动加入并记住；探测后想清掉挂掉的地址，点「清除无效源」只移除失效的自定义源，可用的会保留。面板里会列出每个接口是"正在用/备用"和"可用/失效"。</dd>
         <dt>接口全挂了，能自动更新吗？</dt><dd>能。点右上「API源」，在"订阅清单地址"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。</dd>
-        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板①区可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面），状态栏会显示提炼结果。<b>装载成功后会自动加入源池</b>，在面板底部的源状态列表里能看到一条「仅取链｜lx 音源」，换源取链时会按候选顺序用到它，不用再点「添加并探测」（lx 后端只取链、不搜索，所以搜索阶段会跳过它）。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
+        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板①区可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面 / 搜索），状态栏会显示提炼结果。<b>装载成功后会自动加入源池</b>，换源取链时会按候选顺序用到它，不用再点「添加并探测」。<b>播放器已支持 lx 音源参与搜索</b>：如果脚本声明了 search 能力，搜索时会被优先调用，结果带「lx·平台」标签、点播走对应平台取链；<b>星海这类脚本只声明了取链能力（没有 search），所以它只用于取链，换用支持搜索的脚本即可一并搜索</b>——这是脚本自身的能力差异，不是播放器不支持。想主动用星海给某首在线歌取链：播放时点播放器第二排的<b>「换源取链」按钮</b>（循环箭头图标），它会强制走 lx 音源重新取链并从原位置续播，不必等清羽失效；取不到就保持原播放不变。沙箱补齐了官方 md5 / AES / zlib 等工具，依赖签名加密的复杂脚本也能真正跑起来取链。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
       <label style="margin-top:12px">关于</label>
       <div class="modal-tip" style="font-size:11px;color:var(--txt-dim);">
         WINAMPER 金玉版 · 本地音乐播放器<br>

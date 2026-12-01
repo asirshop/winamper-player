@@ -418,6 +418,7 @@ async function loadTrack(idx){
   __rescued=false;                             /* 换歌：允许这套保护重新介入一次 */
   audEl=null; audPos=0;                        /* 换歌：可听进度从零开始，别拿上一首的基线 */
   const tr=pl.tracks[idx];
+  if(tr) tr.__nameRelinked=false;              /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
   cancelPrefetch();                            /* 切歌先掐掉上一首的在途预取，避免请求叠积 */
   if(actx&&gainNode){ try{ gainNode.gain.cancelScheduledValues(actx.currentTime); gainNode.gain.setTargetAtTime(0,actx.currentTime,0.04);}catch(e){} }
   if(lastBlob){ try{ URL.revokeObjectURL(lastBlob); }catch(e){} lastBlob=null; }
@@ -470,10 +471,20 @@ async function loadTrack(idx){
       /* 整体 12 秒上限 + 已切歌即收手：接口全挂时也不能让这一首无限期挂着 */
       const r=await withTimeout(
         resolveOnlineUrl(tr, function(){ return state.track!==idx; }),
-        12000, {url:url, hit:true});
+        12000, {url:url, hit:true, got:false});
       if(r&&r.url){ url=r.url; }
-      const qs=$('qualitySel'); if(!r.hit&&state.quality&&state.quality!=='auto'){ toast('无此音质源，正使用默认音质','warn'); if(qs) qs.classList.add('q-warn'); } else if(qs){ qs.classList.remove('q-warn'); }
+      const qs=$('qualitySel'); if(r&&!r.hit&&state.quality&&state.quality!=='auto'){ toast('无此音质源，正使用默认音质','warn'); if(qs) qs.classList.add('q-warn'); } else if(qs){ qs.classList.remove('q-warn'); }
       if(state.track!==idx) return;
+      /* v1.9.29：清单里这首歌的链接彻底失效、所有接口用这个 ID 都取不到链时，
+         自动按「歌名+歌手」走候选池换源搜索，搜到能播的版本就原位续播 —— 不用用户手动去搜。
+         仅在确实没取到新链(got=false)时兜底；搜不到就保留原来的链接，不打断播放。 */
+      if((!r||r.got===false) && tr.name){
+        const keepUrl=url;
+        const okName=await resolveTrackByName(tr);
+        if(state.track!==idx) return;
+        if(okName && tr.url){ url=tr.url; toast('原链接失效，已自动换源搜索到可播版本','ok'); }
+        else { tr.url=keepUrl; }   /* 没搜到：还原旧链，维持原行为 */
+      }
     }
     if(state.track!==idx) return;          // 已被更晚的切换覆盖
     startOnline(url, tr);
@@ -505,6 +516,61 @@ async function autoMatchLrc(tr){
   try{ lrcText=await gdLyric(best); }catch(e){}
   if(lrcText&&lrcText.trim()){ tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText); toast('已自动匹配歌词'); }
   else{ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); }
+}
+/* ---- 换源取链（v1.9.28）：对当前在线歌强制走已导入的 lx 音源（星海等）重新取链 ----
+   日常播放仍走常规源（清羽/祈杰）；这个按钮是「我想用星海这首」时手动按一下。
+   成功：替换当前链接并原位续播（保留进度）。失败：保持原播放不动，只提示原因。 */
+async function relinkLxCurrent(){
+  const pl=currentPl(); const tr=pl&&pl.tracks[state.track];
+  if(!tr || tr.kind==='local' || tr.kind==='radio'){ toast('当前不是在线歌曲，无需换源取链','warn'); return; }
+  if(!(tr.meta&&tr.meta.id)){ toast('这首歌没有曲目 ID，无法用 lx 音源取链','warn'); return; }
+  const hasLx=((typeof lxMeta!=='undefined')&&lxMeta)||((typeof lxBase!=='undefined')&&lxBase);
+  if(typeof lxResolve!=='function'||!hasLx){ toast('还没导入 lx 音源：请先到「API源」装载 .js 文件','warn'); return; }
+  const btn=$('btnRelinkLx'); if(btn){ btn.disabled=true; }
+  toast('正在用 lx 音源重新取链…');
+  const idx=state.track, wasPlaying=state.playing;
+  const el=activeEl; const pos=(el&&isFinite(el.currentTime))?el.currentTime:0;
+  let r=null;
+  try{ r=await withTimeout(lxResolve(tr, effQuality()), 13000, null); }catch(e){}
+  if(btn){ btn.disabled=false; }
+  if(state.track!==idx) return;                       /* 取链期间用户已切歌：放弃 */
+  if(!r||!r.url){ toast('lx 音源没能给出链接（源失效或未授信），已保持原来的播放','err'); return; }
+  tr.url=r.url;                                        /* 记住新链，切歌回来/下载都用它 */
+  startOnline(r.url, tr);                              /* 走网络流 + 后台缓存（接频谱） */
+  const restore=function(){
+    if(pos>0){
+      try{ audioB.currentTime=(isFinite(audioB.duration)&&audioB.duration>0)?Math.min(pos,audioB.duration-0.5):pos; }catch(e){}
+    }
+    if(wasPlaying){ try{ play(); }catch(e){} }
+  };
+  if(audioB.readyState>=1) restore();
+  else{
+    audioB.addEventListener('loadedmetadata',function h(){ audioB.removeEventListener('loadedmetadata',h); restore(); },{once:true});
+    setTimeout(function(){ if(state.track===idx && audioB.paused && wasPlaying) try{ play(); }catch(e){} },2500); /* 元数据不来也别卡住 */
+  }
+  const nm=((typeof lxMeta!=='undefined')&&lxMeta&&lxMeta.name)||'lx 音源';
+  toast('已用 '+nm+' 重新取链'+(pos>1?(' · 从 '+Math.round(pos)+'s 续播'):''),'ok');
+}
+$('btnRelinkLx').addEventListener('click',relinkLxCurrent);
+/* v1.9.29：链接真正播放失败（audio error）时，自动按「歌名+歌手」换源搜索重试一次。
+   带 __nameRelinked 标记防循环：每次主动切歌重置，一首歌最多自动重搜一次。 */
+let nameRelinkBusy=false;
+async function autoRelinkOnError(idx){
+  if(nameRelinkBusy) return;
+  const pl=currentPl(); const tr=pl&&pl.tracks[idx];
+  if(!tr || tr.kind==='local' || tr.kind==='radio' || !tr.name) return;
+  if(state.track!==idx) return;                       /* 已切歌：别动 */
+  if(tr.__nameRelinked){ toast('已自动换源搜索过仍放不出，请手动搜索或换一首','err'); return; }
+  tr.__nameRelinked=true;
+  nameRelinkBusy=true;
+  toast('链接放不出，正在自动换源搜索…','warn');
+  try{
+    const ok=await resolveTrackByName(tr);
+    if(state.track!==idx) return;
+    if(ok && tr.url){ startOnline(tr.url,tr); toast('已自动换源搜索并重试：'+tr.name,'ok'); try{ play(); }catch(e){} }
+    else toast('自动换源也没找到可播版本，请手动搜索','err');
+  }catch(e){}
+  finally{ nameRelinkBusy=false; }
 }
 $('btnPlay').addEventListener('click',toggle);
 $('btnStop').addEventListener('click',stop);
@@ -617,7 +683,7 @@ function bindAudio(el){
   el.addEventListener('ended',onEnded);
   el.addEventListener('play',()=>{ if(el!==activeEl) return; state.playing=true; setIcon(true); updateDisplay(); });
   el.addEventListener('pause',()=>{ if(el!==activeEl) return; state.playing=false; setIcon(false); });
-  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
+  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } { const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
 }
 bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
 /* ---- 缓冲状态巡检（v1.8.20-beta2）----

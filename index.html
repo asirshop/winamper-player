@@ -1131,6 +1131,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
   .transport #btnSleep { order: 8; }
   .transport #btnShuffle { order: 9; }
   .transport #btnRepeat { order: 10; }
+  .transport #btnRelinkLx { order: 11; }
   /* 合并后 .trow2 是空的，别让它再撑出一行 */
   .ctl > .trow2 { display: none; }
   .eqrow { gap: 5px; }
@@ -1308,7 +1309,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
     </div>
     <div class="api-cfg" id="apiCfg">
       <span class="src-dot ok" id="srcDot" title="当前接口源可用状态"></span>
-      <span style="flex:1 1 100%;font-size:10px;line-height:1.6">① 导入 lx 音源（如星海音乐源，可选）：选本地 .js 文件，或贴网址 / 内容，点「装载并提炼」。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源 / 平台 / 音质 / 取链能力；跑不起来也能静态读出信息。装载成功后会<b>自动加入下面的源池</b>，换源取链时按顺序使用，<b>不用再点「添加并探测」</b>。注：lx 后端只取链、不搜索；脚本碰不到你的歌单和账号。</span>
+      <span style="flex:1 1 100%;font-size:10px;line-height:1.6">① 导入 lx 音源（如星海音乐源，可选）：选本地 .js 文件，或贴网址 / 内容，点「装载并提炼」。会在<b>隔离沙箱</b>里装载脚本，自动提炼音源 / 平台 / 音质 / 取链与搜索能力；跑不起来也能静态读出信息。装载成功后会<b>自动加入下面的源池</b>，换源取链时按顺序使用，<b>不用再点「添加并探测」</b>。脚本若声明了 search 能力还能<b>参与搜索</b>（星海只声明取链，故只用于取链）。脚本碰不到你的歌单和账号。</span>
       <input type="file" id="lxFile" accept=".js" style="flex:1 1 100%;font-size:11px">
       <textarea id="lxImport" rows="3" placeholder=".js 文件网址，或直接粘贴 .js 脚本全文（多行会原样保留，不会破坏代码）" style="flex:1 1 100%;font-family:Consolas,Menlo,monospace;min-height:56px;resize:vertical"></textarea>
       <button id="btnLxImport" title="在隔离沙箱里装载 .js 并提炼能力，成功后自动加入源池">装载并提炼</button>
@@ -1410,6 +1411,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
           <button class="tbtn" id="btnSleep" title="定时关闭" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg><span id="sleepLeft" style="position:absolute;right:2px;bottom:1px;font:700 9px/1 Consolas,monospace;color:var(--accent-hi)"></span></button>
           <button class="tbtn mode-on" id="btnShuffle" title="随机播放：开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
           <button class="tbtn mode-on" id="btnRepeat" title="循环模式：关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span class="mode-badge" id="repeatBadge"></span></button>
+          <button class="tbtn" id="btnRelinkLx" title="换源取链：用已导入的 lx 音源（如星海）为当前在线歌曲重新取链并从原位置续播"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg></button>
         </div>
 
         <div class="seek">
@@ -1720,7 +1722,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
         <dt>下载在线歌曲得到的是打不开的文件？</dt><dd>已经不会再出现了。播放器在放歌时就会把真实音频抓在手里（放歌需要它接频谱），点「下载」直接用这份缓存出文件，不额外耗流量；没播过的歌会先按当前音质换一个新链接再抓，并且会校验抓回来的确实是音频 —— 接口返回的错误页（HTML/JSON）会被判为假数据直接拒存，并提示你先播放一次再下载。</dd>
         <dt>以后接口地址变了怎么办？</dt><dd>不用手动一个个试。播放器内置了接口候选池，搜索或取播放地址失败时会自动往下一个接口试，试到能用的就记住，下次打开直接用；点「自动换源搜索」可立刻逐个探测。要是全部失效，点右上「API源」，把新地址（一行一个，可一次贴多个）粘进去点「添加并探测」，可用的会自动加入并记住；探测后想清掉挂掉的地址，点「清除无效源」只移除失效的自定义源，可用的会保留。面板里会列出每个接口是"正在用/备用"和"可用/失效"。</dd>
         <dt>接口全挂了，能自动更新吗？</dt><dd>能。点右上「API源」，在"订阅清单地址"里填一个 .json 直链，点「拉取订阅」：播放器会把清单里的接口地址全部导入、逐个探测，能用的自动记住并切过去，下次开机直接用。清单文件哪来的？点旁边的「导出清单」就能生成一份当前清单（JSON），你把它放到网盘直链、代码仓库或自己的站点上即可；以后谁更新了那份文件，你这边点一下就同步。出于安全考虑，清单里如果混着 .js 插件脚本，会被直接跳过——播放器不会加载执行来路不明的代码。</dd>
-        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板①区可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面），状态栏会显示提炼结果。<b>装载成功后会自动加入源池</b>，在面板底部的源状态列表里能看到一条「仅取链｜lx 音源」，换源取链时会按候选顺序用到它，不用再点「添加并探测」（lx 后端只取链、不搜索，所以搜索阶段会跳过它）。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
+        <dt>能导入星海音乐源这类 lx 音源吗？</dt><dd>能。点右上「API源」，面板①区可直接<b>选本地 .js 文件</b>，或贴 .js 文件的网址 / 内容，点「装载并提炼」。播放器会在<b>隔离的沙箱</b>里装载脚本，自动提炼它声明的音源名称、版本、平台、音质与支持的能力（取链 / 歌词 / 封面 / 搜索），状态栏会显示提炼结果。<b>装载成功后会自动加入源池</b>，换源取链时会按候选顺序用到它，不用再点「添加并探测」。<b>播放器已支持 lx 音源参与搜索</b>：如果脚本声明了 search 能力，搜索时会被优先调用，结果带「lx·平台」标签、点播走对应平台取链；<b>星海这类脚本只声明了取链能力（没有 search），所以它只用于取链，换用支持搜索的脚本即可一并搜索</b>——这是脚本自身的能力差异，不是播放器不支持。想主动用星海给某首在线歌取链：播放时点播放器第二排的<b>「换源取链」按钮</b>（循环箭头图标），它会强制走 lx 音源重新取链并从原位置续播，不必等清羽失效；取不到就保持原播放不变。沙箱补齐了官方 md5 / AES / zlib 等工具，依赖签名加密的复杂脚本也能真正跑起来取链。沙箱与歌单、账号、本机文件完全隔离，脚本碰不到它们；要是脚本跑不起来，会自动退回「只读后端地址」兜底，仍取不到链就用内置源，所以导入一个坏脚本也不会影响播放。在 file:// 等不支持沙箱的环境会自动降级为解析式导入。</dd>
       <label style="margin-top:12px">关于</label>
       <div class="modal-tip" style="font-size:11px;color:var(--txt-dim);">
         WINAMPER 金玉版 · 本地音乐播放器<br>
@@ -3952,6 +3954,7 @@ async function loadTrack(idx){
   __rescued=false;                             /* 换歌：允许这套保护重新介入一次 */
   audEl=null; audPos=0;                        /* 换歌：可听进度从零开始，别拿上一首的基线 */
   const tr=pl.tracks[idx];
+  if(tr) tr.__nameRelinked=false;              /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
   cancelPrefetch();                            /* 切歌先掐掉上一首的在途预取，避免请求叠积 */
   if(actx&&gainNode){ try{ gainNode.gain.cancelScheduledValues(actx.currentTime); gainNode.gain.setTargetAtTime(0,actx.currentTime,0.04);}catch(e){} }
   if(lastBlob){ try{ URL.revokeObjectURL(lastBlob); }catch(e){} lastBlob=null; }
@@ -4004,10 +4007,20 @@ async function loadTrack(idx){
       /* 整体 12 秒上限 + 已切歌即收手：接口全挂时也不能让这一首无限期挂着 */
       const r=await withTimeout(
         resolveOnlineUrl(tr, function(){ return state.track!==idx; }),
-        12000, {url:url, hit:true});
+        12000, {url:url, hit:true, got:false});
       if(r&&r.url){ url=r.url; }
-      const qs=$('qualitySel'); if(!r.hit&&state.quality&&state.quality!=='auto'){ toast('无此音质源，正使用默认音质','warn'); if(qs) qs.classList.add('q-warn'); } else if(qs){ qs.classList.remove('q-warn'); }
+      const qs=$('qualitySel'); if(r&&!r.hit&&state.quality&&state.quality!=='auto'){ toast('无此音质源，正使用默认音质','warn'); if(qs) qs.classList.add('q-warn'); } else if(qs){ qs.classList.remove('q-warn'); }
       if(state.track!==idx) return;
+      /* v1.9.29：清单里这首歌的链接彻底失效、所有接口用这个 ID 都取不到链时，
+         自动按「歌名+歌手」走候选池换源搜索，搜到能播的版本就原位续播 —— 不用用户手动去搜。
+         仅在确实没取到新链(got=false)时兜底；搜不到就保留原来的链接，不打断播放。 */
+      if((!r||r.got===false) && tr.name){
+        const keepUrl=url;
+        const okName=await resolveTrackByName(tr);
+        if(state.track!==idx) return;
+        if(okName && tr.url){ url=tr.url; toast('原链接失效，已自动换源搜索到可播版本','ok'); }
+        else { tr.url=keepUrl; }   /* 没搜到：还原旧链，维持原行为 */
+      }
     }
     if(state.track!==idx) return;          // 已被更晚的切换覆盖
     startOnline(url, tr);
@@ -4039,6 +4052,61 @@ async function autoMatchLrc(tr){
   try{ lrcText=await gdLyric(best); }catch(e){}
   if(lrcText&&lrcText.trim()){ tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText); toast('已自动匹配歌词'); }
   else{ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); }
+}
+/* ---- 换源取链（v1.9.28）：对当前在线歌强制走已导入的 lx 音源（星海等）重新取链 ----
+   日常播放仍走常规源（清羽/祈杰）；这个按钮是「我想用星海这首」时手动按一下。
+   成功：替换当前链接并原位续播（保留进度）。失败：保持原播放不动，只提示原因。 */
+async function relinkLxCurrent(){
+  const pl=currentPl(); const tr=pl&&pl.tracks[state.track];
+  if(!tr || tr.kind==='local' || tr.kind==='radio'){ toast('当前不是在线歌曲，无需换源取链','warn'); return; }
+  if(!(tr.meta&&tr.meta.id)){ toast('这首歌没有曲目 ID，无法用 lx 音源取链','warn'); return; }
+  const hasLx=((typeof lxMeta!=='undefined')&&lxMeta)||((typeof lxBase!=='undefined')&&lxBase);
+  if(typeof lxResolve!=='function'||!hasLx){ toast('还没导入 lx 音源：请先到「API源」装载 .js 文件','warn'); return; }
+  const btn=$('btnRelinkLx'); if(btn){ btn.disabled=true; }
+  toast('正在用 lx 音源重新取链…');
+  const idx=state.track, wasPlaying=state.playing;
+  const el=activeEl; const pos=(el&&isFinite(el.currentTime))?el.currentTime:0;
+  let r=null;
+  try{ r=await withTimeout(lxResolve(tr, effQuality()), 13000, null); }catch(e){}
+  if(btn){ btn.disabled=false; }
+  if(state.track!==idx) return;                       /* 取链期间用户已切歌：放弃 */
+  if(!r||!r.url){ toast('lx 音源没能给出链接（源失效或未授信），已保持原来的播放','err'); return; }
+  tr.url=r.url;                                        /* 记住新链，切歌回来/下载都用它 */
+  startOnline(r.url, tr);                              /* 走网络流 + 后台缓存（接频谱） */
+  const restore=function(){
+    if(pos>0){
+      try{ audioB.currentTime=(isFinite(audioB.duration)&&audioB.duration>0)?Math.min(pos,audioB.duration-0.5):pos; }catch(e){}
+    }
+    if(wasPlaying){ try{ play(); }catch(e){} }
+  };
+  if(audioB.readyState>=1) restore();
+  else{
+    audioB.addEventListener('loadedmetadata',function h(){ audioB.removeEventListener('loadedmetadata',h); restore(); },{once:true});
+    setTimeout(function(){ if(state.track===idx && audioB.paused && wasPlaying) try{ play(); }catch(e){} },2500); /* 元数据不来也别卡住 */
+  }
+  const nm=((typeof lxMeta!=='undefined')&&lxMeta&&lxMeta.name)||'lx 音源';
+  toast('已用 '+nm+' 重新取链'+(pos>1?(' · 从 '+Math.round(pos)+'s 续播'):''),'ok');
+}
+$('btnRelinkLx').addEventListener('click',relinkLxCurrent);
+/* v1.9.29：链接真正播放失败（audio error）时，自动按「歌名+歌手」换源搜索重试一次。
+   带 __nameRelinked 标记防循环：每次主动切歌重置，一首歌最多自动重搜一次。 */
+let nameRelinkBusy=false;
+async function autoRelinkOnError(idx){
+  if(nameRelinkBusy) return;
+  const pl=currentPl(); const tr=pl&&pl.tracks[idx];
+  if(!tr || tr.kind==='local' || tr.kind==='radio' || !tr.name) return;
+  if(state.track!==idx) return;                       /* 已切歌：别动 */
+  if(tr.__nameRelinked){ toast('已自动换源搜索过仍放不出，请手动搜索或换一首','err'); return; }
+  tr.__nameRelinked=true;
+  nameRelinkBusy=true;
+  toast('链接放不出，正在自动换源搜索…','warn');
+  try{
+    const ok=await resolveTrackByName(tr);
+    if(state.track!==idx) return;
+    if(ok && tr.url){ startOnline(tr.url,tr); toast('已自动换源搜索并重试：'+tr.name,'ok'); try{ play(); }catch(e){} }
+    else toast('自动换源也没找到可播版本，请手动搜索','err');
+  }catch(e){}
+  finally{ nameRelinkBusy=false; }
 }
 $('btnPlay').addEventListener('click',toggle);
 $('btnStop').addEventListener('click',stop);
@@ -4151,7 +4219,7 @@ function bindAudio(el){
   el.addEventListener('ended',onEnded);
   el.addEventListener('play',()=>{ if(el!==activeEl) return; state.playing=true; setIcon(true); updateDisplay(); });
   el.addEventListener('pause',()=>{ if(el!==activeEl) return; state.playing=false; setIcon(false); });
-  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
+  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } { const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
 }
 bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
 /* ---- 缓冲状态巡检（v1.8.20-beta2）----
@@ -5398,9 +5466,24 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.26';
-const APP_CODE = 117;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.29';
+const APP_CODE = 120;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.29', code:120, date:'2026-12-01', notes:[
+    '「自动换源搜索」改为真正轮转：每点一次切换到下一个接口（1→2→3…→再回到 1，有几个轮几个），不再每次都用排第一的清羽。轮到星海这类仅取链的 lx 音源时，用常规接口搜出歌名、再用该 lx 音源重新取链，结果就标成星海——搜周杰伦点几下就能轮流看到不同来源。',
+    '播放清单里链接失效、所有接口用原 ID 都取不到链的歌，播放时会自动按「歌名+歌手」换源搜索，搜到能播的版本就地续播并提示；搜不到则保留原链接，不影响播放。'
+  ]},
+  { v:'1.9.28', code:119, date:'2026-12-01', notes:[
+    '新增「换源取链」按钮（播放器第二排功能区）：正在播在线歌时点一下，会强制用已导入的 lx 音源（如星海）重新取链，成功后从原播放位置续播——不再只能等清羽失效才轮到星海。日常播放仍走常规源，不受影响。',
+    '取链失败时明确提示原因（源失效 / 未授信）并保持原来的播放不变，不会中断当前歌曲；本地文件、电台、无曲目 ID 的歌会提示无需换源。',
+    '装载 / 解析 lx 音源后即实测其有效性：用一首固定真实曲目走该源试取链，拿到链标「可用」、拿不到标「失效」，并回填到源状态列表与 lx 状态框，和常规接口一样一眼可见；启动时恢复的 lx 源也会自动实测。'
+  ]},
+  { v:'1.9.27', code:118, date:'2026-12-01', notes:[
+    'lx 音源现可参与搜索：导入的脚本若在沙箱里跑起来且声明了 search 能力，搜索时会自动调用它、把结果并入列表并显示「lx·平台」标签，点播走对应平台取链。',
+    '无 search 能力的脚本（如星海）行为完全不变，仍只负责取链；它排在常规源之后、只在常规接口都失效或被自动换源搜索轮到时才用到搜索，不抢正常搜索、不误判失效。',
+    '沙箱环境补齐 lx 官方 API：utils.crypto 的 md5/aesEncrypt/randomBytes/rsaEncrypt、utils.zlib 的 inflate/deflate、lx.version、lx.currentScriptInfo、env 兼容对象、request 三参回调与取消函数，并注入 console。依赖签名加密的复杂音源脚本现在能在沙箱里真正跑起来取链（此前只认得基础全局，稍复杂的脚本会跑不起来只退回静态提炼）。',
+    '更正 lx 音源状态说明：源状态面板与 lx 状态框明确写出「播放器已支持 lx 参与搜索；当前脚本未声明 search 故仅取链，换支持搜索的脚本即可一并搜索」，不再用容易被误读成「播放器不支持」的「不参与搜索」表述。'
+  ]},
   { v:'1.9.26', code:117, date:'2026-12-01', notes:[
     'API 源面板按操作顺序重排：① 导入 lx 音源（装载并提炼）→ ② 接口地址 / 添加并探测 → ③ 订阅清单，依次往下操作。',
     '修复 lx 音源「探测到可用但换源搜索不显示、没用到」：装载成功后正式登记进源池，源状态列表会显示「仅取链｜lx 音源」，取链时按候选顺序真正用到它（lx 后端只取链、不搜索，故搜索阶段自动跳过、不会误判失效）。清除 lx 时会同步从源池移除。',
@@ -5725,23 +5808,10 @@ const CHANGELOG = [
     '横屏顶栏精简：只留品牌、语言、帮助、用户、退出，退出键固定在最右；打开音乐/在线搜索/皮肤移到左列工具条。',
     '竖屏去掉顶部大块空白：内容改为紧贴状态栏下方开始。'
   ]},
-  { v:'1.3.25', code:31, date:'2026-11-03', notes:[
-    '更新记录整理：去掉重复与无实际意义的条目，只保留每版真正能感知的功能变化。'
-  ]},
   { v:'1.3.22', code:28, date:'2026-11-03', notes:[
     '横屏顶栏右侧新增「退出」按钮，不用再退回竖屏找退出。',
     '横屏时「上一曲/播放/下一曲」与「收藏/定时/随机/循环」合并为一排，省出的高度全部给歌词栏，歌词区高度接近翻倍。',
     '歌曲信息窗右侧新增封面位：在线歌曲自动显示专辑封面，本地文件读取音频内嵌封面；没有封面时不占任何空间。'
-  ]},
-  { v:'1.3.21', code:27, date:'2026-11-03', notes:[
-    '横屏重新布局：左列上方是播放控制（频谱加宽加高），下方是歌词；右列整列显示播放列表，浏览歌单不再只露半截。',
-    '横屏歌词字号自动缩小一档，贴合横屏阅读。'
-  ]},
-  { v:'1.3.20', code:26, date:'2026-11-03', notes:[
-    '横屏自动全屏：铺满整屏、隐藏状态栏（下拉可临时唤出），底部不再被裁切，超矮屏（如 640x296）也能完整显示所有控件。'
-  ]},
-  { v:'1.3.19', code:24, date:'2026-11-03', notes:[
-    '新增横屏自适应：手机横屏时自动切换为两列布局，标题栏压成单排，整页锁定一屏无滚动；竖屏布局不受影响。'
   ]},
 ];
 
@@ -6569,19 +6639,20 @@ function loadSources(){
   try{ const u=localStorage.getItem(SUB_KEY); if(u&&$('apiSubUrl')) $('apiSubUrl').value=u; }catch(e){}
   loadLx(); syncLxIntoPool(); renderLxState();
 }
-/* 把导入的 lx 后端登记成候选池里的一员（kind:'lx'、仅取链不搜索）。
-   lx 后端只支持取链（实测 search 返回「缺少歌曲 ID」），故 srcSearch 会跳过它、
-   但取链时按候选顺序参与、源状态列表里也能看到。这样"探测到的源自动换源时
-   会显示 / 会用到"。origin:'lx' + custom:true 但不写进 SRC_LIST_KEY，重启靠 loadLx 恢复。 */
+/* 把导入的 lx 后端登记成候选池里的一员（kind:'lx'）。取链时按候选顺序参与、源状态列表里也能看到。
+   搜索方面：脚本声明了 search 能力时 srcSearch 会调沙箱参与搜索，否则跳过（星海这类只取链的脚本行为不变）。
+   origin:'lx' + custom:true 但不写进 SRC_LIST_KEY，重启靠 loadLx 恢复。 */
 const LX_SRC_ID='__lx_imported__';
 function syncLxIntoPool(){
-  /* 先摘掉旧的 lx 源（若有），避免重复或残留 */
+  /* 先记下旧 lx 源的探测状态，再摘掉它，避免重复或残留、并保留有效性结果 */
+  const prev=SOURCES.filter(function(s){ return s.id===LX_SRC_ID; })[0];
   SOURCES=SOURCES.filter(function(s){ return s.id!==LX_SRC_ID; });
   if(lxBase){
     const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
     const nm=(meta&&meta.name)?String(meta.name).slice(0,16):'lx 音源';
+    /* alive 继承旧值（探测过就保留），否则 undefined=未探测 */
     SOURCES.push({id:LX_SRC_ID, name:nm, base:lxBase, kind:'lx', custom:true,
-                  origin:'lx', searchable:false, alive:true});
+                  origin:'lx', searchable:false, alive:prev?prev.alive:undefined});
   }
   /* 当前源若被摘掉，回落到第一个可用源 */
   if(!srcById(curSrcId)) curSrcId=SOURCES[0].id;
@@ -6589,12 +6660,24 @@ function syncLxIntoPool(){
 function renderSrcState(){
   const box=$('apiSrcState'); if(!box) return;
   const cur=curSrc();
+  let lxCanSearch=false, lxLoaded=false;
+  try{
+    lxLoaded=!!(typeof lxMeta!=='undefined' && lxMeta);
+    lxCanSearch=(typeof lxSearchSources==='function') && lxSearchSources().length>0;
+  }catch(e){}
   box.textContent=SOURCES.map(function(s){
-    if(s.kind==='lx') return '　备用｜'+s.name+'｜仅取链｜lx 音源';
-    const mark=s.id===cur.id?'▶ 正在用':'　备用';
     const st=s.alive===undefined?'未探测':(s.alive?'可用':'失效');
+    if(s.kind==='lx') return '　备用｜'+s.name+'｜'+st+'｜'+(lxCanSearch?'取链+搜索':'仅取链')+'｜lx 音源';
+    const mark=s.id===cur.id?'▶ 正在用':'　备用';
     return mark+'｜'+s.name+'｜'+st+(s.custom?'｜自定义':'');
-  }).join('\n')+'\n共 '+SOURCES.length+' 个接口，失效会自动跳到下一个（lx 音源只取链，不参与搜索）。';
+  }).join('\n')
+    +'\n共 '+SOURCES.length+' 个接口，失效会自动跳到下一个。'
+    +'\n说明：播放器已支持 lx 音源参与搜索与取链。'
+    +(lxLoaded
+        ? (lxCanSearch
+            ? '\n当前 lx 脚本声明了 search 能力，搜索时会被优先调用。'
+            : '\n当前 lx 脚本只声明了取链能力（没有 search），所以只用于取链——换用支持搜索的 lx 脚本即可一并搜索。')
+        : '\n尚未装载 lx 脚本：在上方「装载并提炼」导入 .js 后，若脚本带 search 能力即可参与搜索。');
 }
 
 /* ---- 两种接口形态的适配（gd 风格 / meting 风格），自定义地址自动识别 ---- */
@@ -6615,9 +6698,14 @@ function mapMeting(d,srcName){
   }).filter(function(x){ return x.name&&(x.url||x.meta.id); });
 }
 async function srcSearch(s,kw){
-  /* lx 后端只取链、不搜索（实测 types=search 返回「缺少歌曲 ID」）。
-     它在候选池里只负责取链这一环，搜索阶段跳过，避免被误判失效。 */
-  if(s.kind==='lx') return [];
+  /* lx 源：v1.9.27 起，若导入的脚本真的声明了 search 能力且在沙箱里跑起来，
+     就调沙箱 search 参与搜索；否则返回空 —— 星海这类仅取链的脚本行为不变。 */
+  if(s.kind==='lx'){
+    if(typeof lxSearch==='function'){
+      try{ return (await lxSearch(kw))||[]; }catch(e){ return []; }
+    }
+    return [];
+  }
   if(s.kind==='gd'||s.kind==='auto'){
     const d=await apiJson(s.base+'?types=search&source=netease&name='+encodeURIComponent(kw)+'&count=20');
     const list=mapGd(d,s.name);
@@ -6770,15 +6858,18 @@ async function lxResolve(tr, want){
   if(typeof lxMeta!=='undefined' && lxMeta && typeof lxCall==='function'){
     const mi={id:tr.meta.id, songmid:tr.meta.id, name:tr.name||'', singer:tr.art||'',
               hash:tr.meta.hash||'', albumName:tr.meta.album||'', interval:tr.meta.interval||''};
+    /* 用搜索结果带来的真实平台；无标记（常规源歌曲兜底）时退回 wy。 */
+    const lxSrc=tr.meta.lxSource||'wy';
     try{
-      const r=await lxCall('musicUrl','wy',{musicInfo:mi,type:q});
+      const r=await lxCall('musicUrl',lxSrc,{musicInfo:mi,type:q});
       const u=r && (r.url||r.source_url);
       if(u) return {url:u, exact:false};
     }catch(e){}
   }
   /* 轨道2：没有沙箱结果时，直接用后端简单请求兜底（不依赖自定义头/CORS 授信）。 */
   if(!lxBase) return null;
-  const params='source=wy&name='+encodeURIComponent(tr.name||'')
+  const lxSrc2=tr.meta.lxSource||'wy';
+  const params='source='+encodeURIComponent(lxSrc2)+'&name='+encodeURIComponent(tr.name||'')
     +'&singer='+encodeURIComponent(tr.art||'')
     +'&songmid='+encodeURIComponent(tr.meta.id)
     +'&quality='+encodeURIComponent(q);
@@ -6786,15 +6877,38 @@ async function lxResolve(tr, want){
   if(j&&j.code===200&&j.url) return {url:j.url, exact:false};
   return null;
 }
+/* ---- lx 源有效性探测（v1.9.28）：用一首固定真实曲目走 lxResolve 试取链 ----
+   星海后端不带歌曲 ID 会返回「缺少歌曲 ID」(code 400)，那是参数问题、不是源失效，
+   所以必须用真实 ID 探测；拿到 url 才算可用。探测结果只影响源状态显示，
+   不影响实际取链——resolveOnlineUrl 里 lx 源照样会被尝试。 */
+const LX_PROBE_TRACK={name:'晴天', art:'周杰伦', meta:{id:'2668397359'}};
+async function doProbeLx(){
+  let ok=false;
+  try{
+    const r=await withTimeout(lxResolve(LX_PROBE_TRACK,'320k'), 13000, null);
+    ok=!!(r&&r.url);
+  }catch(e){}
+  return ok;
+}
+async function probeLxAlive(){
+  const s=srcById(LX_SRC_ID);
+  if(!s) return false;
+  s.alive=undefined; renderSrcState(); renderLxState();   /* 探测中 */
+  const ok=await doProbeLx();
+  s.alive=ok; renderSrcState(); renderLxState();
+  return ok;
+}
 function renderLxState(){
   const box=$('lxState'); if(!box) return;
   const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
   const metaTxt=(typeof lxMetaText==='function')?lxMetaText():'';
+  const s=srcById(LX_SRC_ID);
+  const valid=s?(s.alive===undefined?'源有效性：未探测':(s.alive?'源有效性：可用（实测能取到链）':'源有效性：失效（实测取不到链，取链时仍会尝试）')):'';
   if(metaTxt){
-    box.textContent=metaTxt+(lxBase?'\n后端兜底：'+lxBase:'')
+    box.textContent=metaTxt+(valid?'\n'+valid:'')+(lxBase?'\n后端兜底：'+lxBase:'')
       +(meta&&meta.sandbox?'\n（沙箱隔离运行；取链失败自动回退内置源）':'');
   }else if(lxBase){
-    box.textContent='已导入 lx 后端：'+lxBase+'\n（未装载脚本，仅在常规接口取链失败时按后端取链兜底）';
+    box.textContent='已导入 lx 后端：'+lxBase+(valid?'\n'+valid:'')+'\n（未装载脚本，仅在常规接口取链失败时按后端取链兜底）';
   }else{
     box.textContent='未导入 lx 音源。';
   }
@@ -6809,8 +6923,13 @@ async function lxImportText(txt,label){
   try{ meta=await lxLoadScript(txt); }catch(e){}
   syncLxIntoPool();          /* 导入成功后立即登记进候选池：源状态列表可见、换源取链按序用到 */
   renderLxState(); renderSrcState();
-  if(meta) toast((meta.sandbox?'已装载并提炼：':'已识别：')+meta.name+(meta.version?' '+meta.version:'')+(meta.sandbox?'':'（静态提炼）')+'，已加入源池','ok');
-  else if(base) toast('已导入 lx 后端：'+base+'（取链走后端兜底）','ok');
+  if(meta||base){
+    /* v1.9.28：解析装载成功后即实测源有效性（用固定真实曲目试取链），把「可用/失效」回填到状态框与源列表。
+       异步进行、不阻塞导入提示；探测中先显示「未探测」。 */
+    probeLxAlive();
+  }
+  if(meta) toast((meta.sandbox?'已装载并提炼：':'已识别：')+meta.name+(meta.version?' '+meta.version:'')+(meta.sandbox?'':'（静态提炼）')+'，正在实测有效性…','ok');
+  else if(base) toast('已导入 lx 后端：'+base+'，正在实测有效性…','ok');
   else toast('没能识别这段内容：既读不出后端地址，也读不出音源信息。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
   return !!(meta||base);
 }
@@ -6861,12 +6980,20 @@ $('btnLxClear').addEventListener('click',function(){
 
 async function resolveOnlineUrl(tr, cancelled){
   const id=tr&&tr.meta&&tr.meta.id; const want=effQuality(); const url0=(tr&&tr.url)||'';
-  if(!id) return {url:url0, hit:true};
+  if(!id) return {url:url0, hit:true, got:false};
+  /* lx 搜索来的曲目：其 id 是 lx 平台专属，常规接口用这个 id 取链只会失败并拖慢切歌。
+     优先直接走 lx 取链（用 meta.lxSource），失败再回落到下面的常规候选池流程。 */
+  if(tr.meta && tr.meta.lxSource && typeof lxResolve==='function'){
+    try{
+      const lr=await lxResolve(tr,want);
+      if(lr&&lr.url){ tr.url=lr.url; return {url:lr.url, hit:true}; }
+    }catch(e){}
+  }
   const order=orderedSources();
   for(let i=0;i<order.length;i++){
     /* 用户已经切到别的歌：立刻收手，别再往后面的源发请求。
        旧实现不管这个，连点五首就有五条链同时在试源，请求叠积把带宽和连接池吃光。 */
-    if(cancelled && cancelled()) return {url:url0, hit:true};
+    if(cancelled && cancelled()) return {url:url0, hit:true, got:false};
     const s=order[i];
     try{
       let r=null;
@@ -6881,7 +7008,7 @@ async function resolveOnlineUrl(tr, cancelled){
       if(r&&r.url){
         if(s.id!==curSrcId && s.kind!=='lx'){ setCurSrc(s.id,true); toast('接口已自动切到 '+s.name); }
         tr.url=r.url;
-        return {url:r.url, hit: r.exact || !(want&&want!=='auto')};
+        return {url:r.url, hit: r.exact || !(want&&want!=='auto'), got:true};
       }
     }catch(e){}
   }
@@ -6889,26 +7016,87 @@ async function resolveOnlineUrl(tr, cancelled){
   if(!SOURCES.some(function(s){ return s.id===LX_SRC_ID; }) && lxBase){
     try{
       const r=await lxResolve(tr,want);
-      if(r&&r.url) return {url:r.url, hit:true};
+      if(r&&r.url) return {url:r.url, hit:true, got:true};
     }catch(e){}
   }
-  return {url:url0, hit:true};
+  return {url:url0, hit:true, got:false};
 }
 
 async function searchAll(kw){
-  const order=orderedSources();
+  const base=orderedSources();
+  /* v1.9.27：若导入的 lx 脚本真有 search 能力，把它提到搜索候选前列——
+     否则它排在池尾、常规源一有结果就轮不到，等于「参与了却从没被用到」。
+     没有 search 能力时 lxSearch 立即返回 null、几乎零开销，行为与旧版一致。 */
+  let lxSearchable=false;
+  try{ lxSearchable=(typeof lxSearchSources==='function') && lxSearchSources().length>0; }catch(e){}
+  const lxSrc=lxSearchable ? base.filter(function(s){ return s.kind==='lx'; }) : [];
+  const order=lxSrc.concat(base.filter(function(s){ return s.kind!=='lx'; }));
   for(let i=0;i<order.length;i++){
     const s=order[i];
-    /* lx 源只取链不搜索：搜索阶段直接跳过，且保留其「可用」状态不被误标失效 */
-    if(s.kind==='lx') continue;
     let list=[];
     try{ list=await srcSearch(s,kw); }catch(e){ list=[]; }
     if(list&&list.length){
       s.alive=true;
-      if(s.id!==curSrcId){ setCurSrc(s.id); toast('原接口无响应，已自动切到 '+s.name); }
+      /* lx 源即便能搜索，也不把它设为「当前搜索源」——它只在候选池里按序参与 */
+      if(s.kind!=='lx' && s.id!==curSrcId){ setCurSrc(s.id); toast('原接口无响应，已自动切到 '+s.name); }
       return {list:list, src:s.name};
     }
-    s.alive=false;
+    /* lx 无 search 能力属正常，不标失效（它仍承担取链）；常规源无结果才标失效 */
+    if(s.kind!=='lx') s.alive=false;
+  }
+  return null;
+}
+/* v1.9.29：「自动换源搜索」按钮专用——真正 12345 轮转。
+   每点一次游标前进一位，从该源开始搜；轮到 lx 源（星海这类无 search 能力）时，
+   先用常规源搜出歌名、再用 lx 源为这些歌重新取链，结果照样标成星海——
+   这样星海才真正出现在搜索结果里，点播走的就是星海的链。搜不到的源自动跳到下一个。 */
+let autoSrcCursor=-1;
+async function searchAllRotated(kw, deps){
+  deps=deps||{};
+  const order=deps.order||orderedSources();
+  const _search=deps.srcSearch||srcSearch;
+  const _lxResolve=deps.lxResolve||lxResolve;
+  const _eff=deps.effQuality||effQuality;
+  const _setCur=deps.setCurSrc||setCurSrc;
+  const hasLx=deps.hasLx!==undefined?deps.hasLx:(((typeof lxMeta!=='undefined')&&lxMeta)||((typeof lxBase!=='undefined')&&lxBase));
+  const lxName=deps.lxName||((typeof lxMeta!=='undefined'&&lxMeta&&lxMeta.name)||'lx 音源');
+  if(!order.length) return null;
+  /* 游标无条件 +1：保证 0→1→2…→再回 0，每个源都轮得到（含排在中间/末尾的 lx） */
+  autoSrcCursor=((autoSrcCursor+1)%order.length+order.length)%order.length;
+  const target=order[autoSrcCursor];
+  /* ① 目标源能直接搜：用它自己的结果 */
+  let list=[]; try{ list=await _search(target,kw); }catch(e){}
+  if(list&&list.length){
+    target.alive=true;
+    if(target.id!==curSrcId) _setCur(target.id);
+    list.forEach(function(t){ t.srcLabel=target.name; });
+    return {list:list, src:target.name};
+  }
+  /* ② 目标源是 lx 且搜不了：借常规源搜歌名 + lx 重新取链，标成星海 */
+  if(target.kind==='lx' && typeof _lxResolve==='function' && hasLx){
+    let base=null, baseName='';
+    for(const s of order){ if(s.kind==='lx') continue; let l=[]; try{ l=await _search(s,kw); }catch(e){} if(l&&l.length){ base=l; baseName=s.name; break; } }
+    if(base){
+      const linked=[];
+      for(const t of base.slice(0,8)){
+        if(!(t.meta&&t.meta.id)) continue;
+        try{ const r=await withTimeout(_lxResolve(t,_eff()),6000,null); if(r&&r.url) linked.push(Object.assign({},t,{url:r.url,srcLabel:target.name})); }catch(e){}
+      }
+      if(linked.length){ target.alive=true; return {list:linked, src:target.name}; }
+      base.forEach(function(t){ t.srcLabel=baseName; }); return {list:base, src:baseName};
+    }
+  }
+  /* ③ 目标源搜不到：借下一个能搜的源出结果，但游标停在目标位（下次继续 +1，不回退、不跳过 lx） */
+  for(let k=1;k<order.length;k++){
+    const s=order[(autoSrcCursor+k)%order.length];
+    if(s.kind==='lx') continue;
+    let l=[]; try{ l=await _search(s,kw); }catch(e){}
+    if(l&&l.length){
+      s.alive=true;
+      if(s.id!==curSrcId) _setCur(s.id);
+      l.forEach(function(t){ t.srcLabel=s.name; });
+      return {list:l, src:s.name};
+    }
   }
   return null;
 }
@@ -6925,17 +7113,17 @@ $('btnAutoSrc').addEventListener('click',async ()=>{
   const kw=$('searchInput').value.trim();
   srcDot('busy');
   if(!kw){ $('searchRes').innerHTML='<div class="s-empty">先输入关键词，再点自动换源搜索。</div>'; toast('请先输入搜索关键词','warn'); return; }
-  $('searchRes').innerHTML='<div class="s-empty">正在逐个探测 '+SOURCES.length+' 个接口…</div>';
-  SOURCES.forEach(function(s){ s.alive=undefined; });
-  const res=await searchAll(kw);
-  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); toast('已用接口 '+res.src+' 搜到 '+res.list.length+' 首'); }
-  else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); toast('所有接口都失效了，请到「API源」粘贴新地址','err'); }
+  /* v1.9.29：真正 12345 轮转 —— 每点一次换下一个源，轮到 lx（星海）时用常规源搜歌名+lx 取链出结果 */
+  $('searchRes').innerHTML='<div class="s-empty">正在轮流换源搜索（共 '+SOURCES.length+' 个接口）…</div>';
+  const res=await searchAllRotated(kw);
+  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); toast('已轮换到接口 '+res.src+'，搜到 '+res.list.length+' 首（再点换下一个）'); }
+  else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); toast('所有接口都试过了，请到「API源」粘贴新地址','err'); }
   renderSrcState();
 });
 /* ---- API源面板：粘贴多个地址 → 自动探测 → 记住可用的 ---- */
 async function probeSource(s){
-  /* lx 源只取链不搜索：它已装载即视为可用，不用搜索去探（否则被误判失效）；也不设成当前搜索源 */
-  if(s.kind==='lx'){ s.alive=true; renderSrcState(); return true; }
+  /* lx 源不能用搜索去探（它没有 search 能力），改用一首固定真实曲目试取链来判有效性 */
+  if(s.kind==='lx'){ s.alive=undefined; renderSrcState(); const ok=await doProbeLx(); s.alive=ok; renderSrcState(); renderLxState(); return ok; }
   /* 探测比正常搜索更严格地限时：一个死域名若按 9s 超时再走代理，会拖住整轮同步很久 */
   let ok=false;
   try{
@@ -7217,7 +7405,16 @@ $('searchRes').addEventListener('click',async e=>{
   const list=$('searchRes')._list||[]; const t=list[+item.dataset.i]; if(!t) return;
   item.classList.add('playing');
   let url=t.url;
-  if(!url&&t.meta&&t.meta.id){ toast('获取播放链接…'); url=await gdPlay(t.meta.id); }
+  if(!url&&t.meta&&t.meta.id){
+    toast('获取播放链接…');
+    /* lx 搜索结果带 lxSource：它的 id 是 lx 平台的 songmid/hash，必须走 lx 取链，
+       交给常规 meting 源反而取错/取不到。 */
+    if(t.meta.lxSource && typeof lxResolve==='function'){
+      try{ const r=await lxResolve(t,effQuality()); url=r&&r.url; }catch(e){}
+    }else{
+      url=await gdPlay(t.meta.id);
+    }
+  }
   if(!url){ toast('未取到播放链接（可能已失效）','warn'); item.classList.remove('playing'); return; }
   const pl=currentPl();
   pl.tracks.push({name:t.name,art:t.art,time:t.time||'',kind:'online',url:url,meta:t.meta||null,from:t.from||'在线'});
@@ -7357,9 +7554,16 @@ function lxWorkerFactory(){
     });
   }
   function request(url,options,cb){
+    var cancelled=false;
     doFetch(url,options,false).catch(function(){ return doFetch(url,options,true); })
-      .then(function(resp){ try{ cb(null,resp); }catch(e){} })
-      .catch(function(e){ try{ cb(e||new Error('request failed'),null); }catch(e2){} });
+      .then(function(resp){
+        if(cancelled) return;
+        /* lx 官方回调是 (err, resp, body)；body 已自动解析。星海只用前两参，多给一参不冲突。 */
+        try{ cb(null,resp,resp&&resp.body); }catch(e){}
+      })
+      .catch(function(e){ if(cancelled) return; try{ cb(e||new Error('request failed'),null,null); }catch(e2){} });
+    /* 官方约定 request 返回可调用的取消函数 */
+    return function(){ cancelled=true; };
   }
   function bytesOf(s,enc){
     if(s==null) return new Uint8Array(0);
@@ -7376,30 +7580,134 @@ function lxWorkerFactory(){
     if(s.buffer && s.byteLength!=null) return new Uint8Array(s.buffer,s.byteOffset||0,s.byteLength);
     return new Uint8Array(s);
   }
-  var utils={buffer:{
-    from:function(s,enc){ return bytesOf(s,enc); },
-    bufToString:function(b,enc){
-      if(b==null) return '';
-      if(typeof b==='string') return b;
-      var bytes=(b.buffer && b.byteLength!=null)?new Uint8Array(b.buffer,b.byteOffset||0,b.byteLength):new Uint8Array(b);
-      if(enc==='base64'){
-        var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
-        try{ return btoa(s); }catch(e){ return s; }
-      }
-      if(typeof TextDecoder!=='undefined') return new TextDecoder('utf-8').decode(bytes);
-      var out=''; for(var k=0;k<bytes.length;k++) out+=String.fromCharCode(bytes[k]); return out;
+  /* ---- 紧凑 MD5（WebCrypto 不含 md5，纯 JS 实现；返回 32 位十六进制串）---- */
+  var md5=function(msg){
+    function safeAdd(x,y){ var l=(x&0xffff)+(y&0xffff); return ((((x>>16)+(y>>16)+(l>>16))<<16)|(l&0xffff)); }
+    function rr(x,n){ return (x<<n)|(x>>>(32-n)); }
+    function cmn(q,a,b,x,s,t){ a=safeAdd(safeAdd(a,q),safeAdd(x,t)); return safeAdd(rr(a,s),b); }
+    function ff(a,b,c,d,x,s,t){ return cmn((b&c)|((~b)&d),a,b,x,s,t); }
+    function gg(a,b,c,d,x,s,t){ return cmn((b&d)|(c&(~d)),a,b,x,s,t); }
+    function hh(a,b,c,d,x,s,t){ return cmn(b^c^d,a,b,x,s,t); }
+    function ii(a,b,c,d,x,s,t){ return cmn(c^(b|(~d)),a,b,x,s,t); }
+    var bytes=bytesOf(msg,'utf-8'), n=bytes.length, bitLen=n*8;
+    var withOne=n+1, pad=((withOne%64)<=56)?(56-withOne%64):(120-withOne%64);
+    var total=withOne+pad+8, u=new Uint8Array(total);
+    u.set(bytes); u[n]=0x80;
+    for(var p=n+1;p<total-8;p++) u[p]=0;
+    var bitHi=Math.floor(bitLen/4294967296), bitLo=bitLen>>>0;
+    for(var k=0;k<4;k++){ u[total-8+k]=(bitLo>>>(k*8))&255; u[total-4+k]=(bitHi>>>(k*8))&255; }
+    var X=new Array(16), a=0x67452301,b=0xefcdab89,c=0x98badcfe,d=0x10325476;
+    for(var o=0;o<total;o+=64){
+      for(var j=0;j<16;j++) X[j]=(u[o+j*4])|(u[o+j*4+1]<<8)|(u[o+j*4+2]<<16)|(u[o+j*4+3]<<24);
+      var A=a,B=b,C=c,D=d;
+      a=ff(a,b,c,d,X[0],7,-680876936); d=ff(d,a,b,c,X[1],12,-389564586); c=ff(c,d,a,b,X[2],17,606105819); b=ff(b,c,d,a,X[3],22,-1044525330);
+      a=ff(a,b,c,d,X[4],7,-176418897); d=ff(d,a,b,c,X[5],12,1200080426); c=ff(c,d,a,b,X[6],17,-1473231341); b=ff(b,c,d,a,X[7],22,-45705983);
+      a=ff(a,b,c,d,X[8],7,1770035416); d=ff(d,a,b,c,X[9],12,-1958414417); c=ff(c,d,a,b,X[10],17,-42063); b=ff(b,c,d,a,X[11],22,-1990404162);
+      a=ff(a,b,c,d,X[12],7,1804603682); d=ff(d,a,b,c,X[13],12,-40341101); c=ff(c,d,a,b,X[14],17,-1502002290); b=ff(b,c,d,a,X[15],22,1236535329);
+      a=gg(a,b,c,d,X[1],5,-165796510); d=gg(d,a,b,c,X[6],9,-1069501632); c=gg(c,d,a,b,X[11],14,643717713); b=gg(b,c,d,a,X[0],20,-373897302);
+      a=gg(a,b,c,d,X[5],5,-701558691); d=gg(d,a,b,c,X[10],9,38016083); c=gg(c,d,a,b,X[15],14,-660478335); b=gg(b,c,d,a,X[4],20,-405537848);
+      a=gg(a,b,c,d,X[9],5,568446438); d=gg(d,a,b,c,X[14],9,-1019803690); c=gg(c,d,a,b,X[3],14,-187363961); b=gg(b,c,d,a,X[8],20,1163531501);
+      a=gg(a,b,c,d,X[13],5,-1444681467); d=gg(d,a,b,c,X[2],9,-51403784); c=gg(c,d,a,b,X[7],14,1735328473); b=gg(b,c,d,a,X[12],20,-1926607734);
+      a=hh(a,b,c,d,X[5],4,-378558); d=hh(d,a,b,c,X[8],11,-2022574463); c=hh(c,d,a,b,X[11],16,1839030562); b=hh(b,c,d,a,X[14],23,-35309556);
+      a=hh(a,b,c,d,X[1],4,-1530992060); d=hh(d,a,b,c,X[4],11,1272893353); c=hh(c,d,a,b,X[7],16,-155497632); b=hh(b,c,d,a,X[10],23,-1094730640);
+      a=hh(a,b,c,d,X[13],4,681279174); d=hh(d,a,b,c,X[0],11,-358537222); c=hh(c,d,a,b,X[3],16,-722521979); b=hh(b,c,d,a,X[6],23,76029189);
+      a=hh(a,b,c,d,X[9],4,-640364487); d=hh(d,a,b,c,X[12],11,-421815835); c=hh(c,d,a,b,X[15],16,530742520); b=hh(b,c,d,a,X[2],23,-995338651);
+      a=ii(a,b,c,d,X[0],6,-198630844); d=ii(d,a,b,c,X[7],10,1126891415); c=ii(c,d,a,b,X[14],15,-1416354905); b=ii(b,c,d,a,X[5],21,-57434055);
+      a=ii(a,b,c,d,X[12],6,1700485571); d=ii(d,a,b,c,X[3],10,-1894986606); c=ii(c,d,a,b,X[10],15,-1051523); b=ii(b,c,d,a,X[1],21,-2054922799);
+      a=ii(a,b,c,d,X[8],6,1873313359); d=ii(d,a,b,c,X[15],10,-30611744); c=ii(c,d,a,b,X[6],15,-1560198380); b=ii(b,c,d,a,X[13],21,1309151649);
+      a=ii(a,b,c,d,X[4],6,-145523070); d=ii(d,a,b,c,X[11],10,-1120210379); c=ii(c,d,a,b,X[2],15,718787259); b=ii(b,c,d,a,X[9],21,-343485551);
+      a=safeAdd(a,A); b=safeAdd(b,B); c=safeAdd(c,C); d=safeAdd(d,D);
     }
-  }};
-  var env={platform:'linux', version:'1.0.0'};
-  self.lx={EVENT_NAMES:EVENT_NAMES, on:on, send:send, request:request, env:env, utils:utils};
+    function hex(x){ var s=''; for(var i=0;i<4;i++) s+=((x>>>(i*8))&255).toString(16).padStart(2,'0'); return s; }
+    return hex(a)+hex(b)+hex(c)+hex(d);
+  };
+  /* AES-CBC/ECB：用 WebCrypto；mode 兼容 'aes-128-cbc'/'aes-256-cbc'/'cbc'/'ecb' 等写法，返回 Buffer(Uint8Array)。 */
+  function aesEncrypt(buffer,mode,key,iv){
+    var bits=(String(mode||'').match(/256/)||[]).length?256:128;
+    var m=/ecb/i.test(String(mode||''))?'AES-ECB':'AES-CBC';
+    var kb=(typeof key==='string')?bytesOf(key,'utf-8'):new Uint8Array(key.buffer||key,key.byteOffset||0,key.byteLength||key.length);
+    if(kb.length<bits/8) kb=bytesOf(String(typeof key==='string'?key:''),'utf-8');
+    var data=buffer instanceof Uint8Array?buffer:bytesOf(buffer,'utf-8');
+    var keyBuf=kb.slice(0,bits/8).buffer;
+    var imp=crypto.subtle.importKey('raw',keyBuf,{name:m},false,['encrypt']);
+    var alg=m==='AES-ECB'?{name:m}:{name:m,iv:(iv?(iv instanceof Uint8Array?iv:bytesOf(iv,'utf-8')).slice(0,16):new Uint8Array(16)).buffer};
+    return imp.then(function(k){ return crypto.subtle.encrypt(alg,k,data.buffer); })
+      .then(function(buf){ return new Uint8Array(buf); });
+  }
+  function randomBytes(size){ var a=new Uint8Array(size||16); if(typeof crypto!=='undefined'&&crypto.getRandomValues) crypto.getRandomValues(a); else for(var i=0;i<a.length;i++) a[i]=Math.floor(Math.random()*256); return a; }
+  /* RSA NO_PADDING：官方 rsaEncrypt 自动左补 0 至 128 字节。Worker 无 Node crypto，尽力用 WebCrypto raw，失败返回 null。 */
+  function rsaEncrypt(buffer,key){
+    try{
+      var data=buffer instanceof Uint8Array?buffer:bytesOf(buffer,'utf-8');
+      var pem=String(key||'').replace(/-----(BEGIN|END)[^-]+-----/g,'').replace(/\s+/g,'');
+      var bin=atob(pem), arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+      return crypto.subtle.importKey('spki',arr.buffer,{name:'RSAES-PKCS1-v1_5'},false,['encrypt'])
+        .then(function(k){ return crypto.subtle.encrypt({name:'RSAES-PKCS1-v1_5'},k,data.buffer); })
+        .then(function(b){ return new Uint8Array(b); })
+        .catch(function(){ return null; });
+    }catch(e){ return Promise.resolve(null); }
+  }
+  function zlibFn(kind){
+    var C=(typeof CompressionStream!=='undefined'), D=(typeof DecompressionStream!=='undefined');
+    var Stream=kind==='deflate'?C?CompressionStream:null:D?DecompressionStream:null;
+    return function(buffer){
+      if(!Stream) return Promise.resolve(null);
+      try{
+        var data=buffer instanceof Uint8Array?buffer:bytesOf(buffer,'utf-8');
+        var cs=new Stream(kind==='deflate'?'gzip':'gzip');
+        var w=cs.writable.getWriter(); w.write(data); w.close();
+        return new Response(cs.readable).arrayBuffer().then(function(b){ return new Uint8Array(b); }).catch(function(){ return null; });
+      }catch(e){ return Promise.resolve(null); }
+    };
+  }
+  var cryptoUtils={md5:md5, aesEncrypt:aesEncrypt, randomBytes:randomBytes, rsaEncrypt:rsaEncrypt};
+  var utils={
+    buffer:{
+      from:function(s,enc){ return bytesOf(s,enc); },
+      bufToString:function(b,enc){
+        if(b==null) return '';
+        if(typeof b==='string') return b;
+        var bytes=(b.buffer && b.byteLength!=null)?new Uint8Array(b.buffer,b.byteOffset||0,b.byteLength):new Uint8Array(b);
+        if(enc==='base64'){
+          var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+          try{ return btoa(s); }catch(e){ return s; }
+        }
+        if(typeof TextDecoder!=='undefined') return new TextDecoder('utf-8').decode(bytes);
+        var out=''; for(var k=0;k<bytes.length;k++) out+=String.fromCharCode(bytes[k]); return out;
+      }
+    },
+    crypto:cryptoUtils,
+    zlib:{ inflate:zlibFn('inflate'), deflate:zlibFn('deflate') }
+  };
+  /* env：官方是字符串 'desktop'/'mobile'，第三方脚本（如星海）用 env.platform。
+     用一个 String 对象兼顾两者：当字符串比较得到 'desktop'，.platform 也有值。 */
+  var env=new String('desktop');
+  try{ env.platform='linux'; env.version='1.0.0'; }catch(e){}
+  var LX_API_VERSION='2.0.0';
+  var currentScriptInfo={name:'',description:'',version:'',author:'',homepage:'',rawScript:''};
+  self.lx={EVENT_NAMES:EVENT_NAMES, on:on, send:send, request:request, env:env, version:LX_API_VERSION,
+           currentScriptInfo:currentScriptInfo, utils:utils};
   try{ globalThis.lx=self.lx; }catch(e){}
+  /* 部分脚本会 console.log 调试；转发到主线程，避免 ReferenceError */
+  if(typeof self.console==='undefined'||!self.console.log){
+    self.console={log:function(){ try{ self.postMessage({t:'log',args:Array.prototype.slice.call(arguments)}); }catch(e){} },
+                  warn:function(){}, error:function(){}};
+  }
 
   self.onmessage=function(e){
     var m=e.data||{};
     if(m.cmd==='load'){
       try{
+        /* 先把头部注释解析进 currentScriptInfo（官方 API：脚本执行时可读取自己的元信息） */
+        var code=String(m.code||'');
+        function h(tag){ var r=code.match(new RegExp('@'+tag+'\\s+([^\\n\\r*]+)')); return r?r[1].trim():''; }
+        try{
+          currentScriptInfo.name=h('name'); currentScriptInfo.description=h('description');
+          currentScriptInfo.version=h('version'); currentScriptInfo.author=h('author');
+          currentScriptInfo.homepage=h('homepage'); currentScriptInfo.rawScript=code;
+        }catch(e){}
         /* 脚本作为函数体执行：顶层 const 落在函数作用域，不污染 Worker 全局。 */
-        (new Function(String(m.code||'')))();
+        (new Function(code))();
         /* 脚本的 async 启动块会在微任务里 send(inited)，这里不急着回 ready；
            由上面的 send 捕获到 inited 后再回传，主线程据此提炼能力。 */
       }catch(err){
@@ -7560,11 +7868,88 @@ function lxMetaText(){
   if(!lxMeta) return '';
   var p=(lxMeta.platforms||[]).join('、');
   var q=(lxMeta.qualities||[]).slice(0,8).join('/');
-  var a=(lxMeta.actions||[]).map(function(x){ return x==='musicUrl'?'取链':x==='lyric'?'歌词':x==='pic'?'封面':x; }).join('、');
+  var a=(lxMeta.actions||[]).map(function(x){ return x==='musicUrl'?'取链':x==='lyric'?'歌词':x==='pic'?'封面':x==='search'?'搜索':x; }).join('、');
   var head=lxMeta.sandbox?'已装载并提炼':'已识别（静态提炼）';
+  var canSearch=(lxMeta.actions||[]).indexOf('search')>=0;
   return head+'：'+(lxMeta.name||'lx 音源')+(lxMeta.version?' '+lxMeta.version:'')
        +(p?'\n平台：'+p:'')+(q?'\n音质：'+q:'')+(a?'\n能力：'+a:'')
-       +(lxMeta.sandbox?'':'\n（当前环境未能运行脚本，已静态读出以上能力；取链走内置源 / 后端兜底）');
+       +(lxMeta.sandbox?'':'\n（当前环境未能运行脚本，已静态读出以上能力；取链走内置源 / 后端兜底）')
+       +'\n搜索：'+(canSearch?'该脚本支持，可参与搜索':'该脚本未声明 search，仅取链；换支持搜索的脚本即可一并搜索');
+}
+/* ============ lx 音源参与搜索（增量增强，v1.9.27）============
+   只有脚本在沙箱里真跑起来、且声明了 search 能力时才参与；否则 lxSearch 返回 null，
+   搜索链路自然跳过——星海这类仅 musicUrl/lyric/pic 的脚本行为完全不变。 */
+var LX_PLATFORM_ZH={wy:'网易',tx:'QQ',kg:'酷狗',kw:'酷我',mg:'咪咕',qs:'企鹅'};
+/* 从提炼出的 sources 里挑出声明了 search 的源；没有明细但顶层声明了 search 时，
+   用平台中文名反推常见 source code。 */
+function lxSearchSources(){
+  var meta=lxMeta; if(!meta || !meta.sandbox) return [];
+  var ss=meta.sources||{}, ks=Object.keys(ss);
+  if(ks.length){
+    return ks.filter(function(k){
+      var a=(ss[k]&&ss[k].actions)||[];
+      return a.indexOf('search')>=0;
+    });
+  }
+  if((meta.actions||[]).indexOf('search')>=0){
+    var back={ '网易':'wy','QQ':'tx','酷狗':'kg','酷我':'kw','咪咕':'mg','企鹅':'qs' }, out=[];
+    (meta.platforms||[]).forEach(function(p){
+      Object.keys(back).forEach(function(zh){
+        if(String(p).indexOf(zh)>=0 && out.indexOf(back[zh])<0) out.push(back[zh]);
+      });
+    });
+    return out.length?out:['wy'];
+  }
+  return [];
+}
+/* 把 lx search 的返回映射成播放器搜索结果结构。兼容直接数组 / {list} / {songs} / {data}，
+   以及 id/songmid/mid、singer/singers/artist 等常见字段差异。 */
+function lxMapSearch(raw, source){
+  var arr=Array.isArray(raw)?raw:(raw&&(raw.list||raw.songs||raw.data));
+  if(!Array.isArray(arr)) return [];
+  var label=LX_PLATFORM_ZH[source]||source||'lx';
+  var out=[];
+  arr.forEach(function(it){
+    if(!it || typeof it!=='object') return;
+    var name=it.name||it.title||it.songName||it.songname||'';
+    var mid=it.id||it.songmid||it.mid||it.songId||it.song_id||it.hash||'';
+    if(!name||!mid) return;
+    var artist=it.singer||it.singers||it.artist||it.artists||it.author||'';
+    if(Array.isArray(artist)) artist=artist.map(function(x){ return (x&&x.name)||(typeof x==='string'?x:''); }).filter(Boolean).join('/');
+    else if(artist&&typeof artist==='object') artist=artist.name||'';
+    var album=it.album||it.albumName||it.al||'';
+    if(album&&typeof album==='object') album=album.name||'';
+    var time='', dur=it.duration||it.interval||it.length||it.dt;
+    if(dur){ var sec=Math.round(Number(dur)/1000); if(isFinite(sec)&&sec>0) time=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2); }
+    out.push({
+      name:String(name), art:String(artist||''), time:time, url:it.url||'',
+      from:'lx·'+label, srcLabel:'lx·'+label,
+      /* lxSource 让点播时走 lx 取链、并用正确平台，而不是误交给常规接口 */
+      meta:{ id:String(mid), lyricId:String(mid),
+             picId:String(it.pic||it.picUrl||it.albumPic||''),
+             lxSource:source, hash:String(it.hash||''), album:String(album||'') }
+    });
+  });
+  return out;
+}
+/* 调沙箱里的 search action；多源最多试 3 个，去重后返回轨道数组，失败/无能力返回 null。 */
+function lxSearch(kw){
+  kw=String(kw||'').trim();
+  if(!kw) return Promise.resolve(null);
+  var sources=lxSearchSources().slice(0,3);
+  if(!sources.length) return Promise.resolve(null);
+  var jobs=sources.map(function(source){
+    return lxCall('search',source,{keyword:kw,text:kw,page:1,limit:20})
+      .then(function(r){ return lxMapSearch(r,source); })
+      .catch(function(){ return []; });
+  });
+  return Promise.all(jobs).then(function(groups){
+    var out=[], seen={};
+    groups.forEach(function(g){ (g||[]).forEach(function(t){
+      var key=t.name+'|'+t.art; if(seen[key]) return; seen[key]=1; out.push(t);
+    }); });
+    return out.length?out:null;
+  }).catch(function(){ return null; });
 }
 /* ================= 拖拽本地音乐 ================= */
 const winampEl=document.querySelector('.winamp');
@@ -7601,7 +7986,7 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
    竖屏时原样搬回 .trow2。DOM 位置换了但事件监听是绑在按钮本身上的，功能不受影响。 */
 (function(){
   const mq=window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-  const IDS=['btnFavNow','btnSleep','btnShuffle','btnRepeat'];
+  const IDS=['btnFavNow','btnSleep','btnShuffle','btnRepeat','btnRelinkLx'];
   function syncTransport(){
     const row=document.querySelector('.ctl > .trow2') || document.querySelector('.trow2');
     const trans=document.querySelector('.transport');
@@ -7779,7 +8164,10 @@ winampEl.addEventListener('drop',e=>{ e.preventDefault(); const files=e.dataTran
 LS_OK=lsAvailable();
 loadSources(); renderSrcState(); renderSubMeta();
 /* v1.9.23：恢复上次装载的 lx 音源脚本到沙箱（异步，不阻塞首屏）；失败则退回后端地址兜底 */
-try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ syncLxIntoPool(); renderLxState(); renderSrcState(); }); }catch(e){}
+try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ syncLxIntoPool(); renderLxState(); renderSrcState();
+  /* v1.9.28：启动恢复 lx 源后实测有效性，回填「可用/失效」到状态框与源列表 */
+  if(typeof probeLxAlive==='function'&&srcById(LX_SRC_ID)) probeLxAlive();
+}); }catch(e){}
 /* 启动后稍等再静默检查订阅更新：先让界面可交互，不抢首屏 */
 setTimeout(function(){ try{ checkSubUpdate({silent:true}); }catch(e){} }, 4000);
 loadFsDir().then(function(){ updateFsUi(); });
@@ -8190,6 +8578,17 @@ window.__wm={
   /* 仅供测试：lx 沙箱提炼结果（v1.9.23） */
   get lxMeta(){ return (typeof lxMeta!=='undefined')?lxMeta:null; },
   lxLoadScript:lxLoadScript, lxImportText:lxImportText,
+  /* 仅供测试：lx 参与搜索（v1.9.27） */
+  lxSearch:(typeof lxSearch==='function')?lxSearch:null,
+  lxSearchSources:(typeof lxSearchSources==='function')?lxSearchSources:null,
+  lxCall:(typeof lxCall==='function')?lxCall:null,
+  /* 仅供测试：换源取链（v1.9.28） */
+  relinkLxCurrent:(typeof relinkLxCurrent==='function')?relinkLxCurrent:null,
+  /* 仅供测试：12345 轮转换源搜索（v1.9.29） */
+  searchAllRotated:(typeof searchAllRotated==='function')?searchAllRotated:null,
+  autoRelinkOnError:(typeof autoRelinkOnError==='function')?autoRelinkOnError:null,
+  get autoSrcCursor(){ return (typeof autoSrcCursor!=='undefined')?autoSrcCursor:-1; },
+  get sourceList(){ return SOURCES.map(function(s){ return {id:s.id, name:s.name, kind:s.kind||'', alive:s.alive}; }); },
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },
   __chartState:function(){ return {src:chartSrcId, cur:chartCur, nCh:chartCharts.length, nSg:chartSongs.length}; },
   __chartCacheClear:function(){ try{ localStorage.removeItem(CHART_KEY); }catch(e){} },
@@ -8468,10 +8867,14 @@ function playRadio(x){
       return core
         .replace(/共 (\d+) 个接口，失效会自动跳到下一个（lx 音源只取链，不参与搜索）。/g,'$1 source(s) total; dead ones auto-skip (lx source: URL only, not for search).')
         .replace(/共 (\d+) 个接口，失效会自动跳到下一个。/g,'$1 source(s) in total; dead ones auto-skip.')
+        .replace(/说明：播放器已支持 lx 音源参与搜索与取链。/g,'Note: the player supports lx sources for both search and URL resolution.')
+        .replace(/当前 lx 脚本声明了 search 能力，搜索时会被优先调用。/g,'The loaded lx script declares search support and is tried first when searching.')
+        .replace(/当前 lx 脚本只声明了取链能力（没有 search），所以只用于取链——换用支持搜索的 lx 脚本即可一并搜索。/g,'The loaded lx script declares URL-only support (no search), so it is used for links only — use a script with search support to search too.')
+        .replace(/尚未装载 lx 脚本：在上方「装载并提炼」导入 .js 后，若脚本带 search 能力即可参与搜索。/g,'No lx script loaded: import a .js above; if it declares search support it will join search.')
         .replace(/正在用/g,'IN USE').replace(/未探测/g,'NOT PROBED')
         .replace(/可用(?!\/)/g,'OK').replace(/失效/g,'DEAD')
         .replace(/备用/g,'standby')
-        .replace(/仅取链/g,'URL only').replace(/lx 音源/g,'lx source');
+        .replace(/取链\+搜索/g,'URL+search').replace(/仅取链/g,'URL only').replace(/lx 音源/g,'lx source');
     }
     return null; /* 无词条则保持原文 */
   }

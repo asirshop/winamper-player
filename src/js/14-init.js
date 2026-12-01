@@ -2,7 +2,10 @@
 LS_OK=lsAvailable();
 loadSources(); renderSrcState(); renderSubMeta();
 /* v1.9.23：恢复上次装载的 lx 音源脚本到沙箱（异步，不阻塞首屏）；失败则退回后端地址兜底 */
-try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ syncLxIntoPool(); renderLxState(); renderSrcState(); }); }catch(e){}
+try{ renderLxState(); if(typeof lxLoadSaved==='function') lxLoadSaved().then(function(m){ syncLxIntoPool(); renderLxState(); renderSrcState();
+  /* v1.9.28：启动恢复 lx 源后实测有效性，回填「可用/失效」到状态框与源列表 */
+  if(typeof probeLxAlive==='function'&&srcById(LX_SRC_ID)) probeLxAlive();
+}); }catch(e){}
 /* 启动后稍等再静默检查订阅更新：先让界面可交互，不抢首屏 */
 setTimeout(function(){ try{ checkSubUpdate({silent:true}); }catch(e){} }, 4000);
 loadFsDir().then(function(){ updateFsUi(); });

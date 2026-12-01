@@ -381,6 +381,17 @@ window.__wm={
   /* 仅供测试：lx 沙箱提炼结果（v1.9.23） */
   get lxMeta(){ return (typeof lxMeta!=='undefined')?lxMeta:null; },
   lxLoadScript:lxLoadScript, lxImportText:lxImportText,
+  /* 仅供测试：lx 参与搜索（v1.9.27） */
+  lxSearch:(typeof lxSearch==='function')?lxSearch:null,
+  lxSearchSources:(typeof lxSearchSources==='function')?lxSearchSources:null,
+  lxCall:(typeof lxCall==='function')?lxCall:null,
+  /* 仅供测试：换源取链（v1.9.28） */
+  relinkLxCurrent:(typeof relinkLxCurrent==='function')?relinkLxCurrent:null,
+  /* 仅供测试：12345 轮转换源搜索（v1.9.29） */
+  searchAllRotated:(typeof searchAllRotated==='function')?searchAllRotated:null,
+  autoRelinkOnError:(typeof autoRelinkOnError==='function')?autoRelinkOnError:null,
+  get autoSrcCursor(){ return (typeof autoSrcCursor!=='undefined')?autoSrcCursor:-1; },
+  get sourceList(){ return SOURCES.map(function(s){ return {id:s.id, name:s.name, kind:s.kind||'', alive:s.alive}; }); },
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },
   __chartState:function(){ return {src:chartSrcId, cur:chartCur, nCh:chartCharts.length, nSg:chartSongs.length}; },
   __chartCacheClear:function(){ try{ localStorage.removeItem(CHART_KEY); }catch(e){} },

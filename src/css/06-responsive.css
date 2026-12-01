@@ -284,6 +284,7 @@
   .transport #btnSleep { order: 8; }
   .transport #btnShuffle { order: 9; }
   .transport #btnRepeat { order: 10; }
+  .transport #btnRelinkLx { order: 11; }
   /* 合并后 .trow2 是空的，别让它再撑出一行 */
   .ctl > .trow2 { display: none; }
   .eqrow { gap: 5px; }
