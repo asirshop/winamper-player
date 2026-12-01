@@ -75,7 +75,7 @@ function srcById(id){ return SOURCES.filter(function(s){ return s.id===id; })[0]
 function curSrc(){ return srcById(curSrcId)||SOURCES[0]; }
 function orderedSources(){ const c=curSrc(); return [c].concat(SOURCES.filter(function(s){ return s!==c; })); }
 function setCurSrc(id,quiet){
-  if(!srcById(id)) return;
+  const _s=srcById(id); if(!_s || _s.kind==='lx') return;   /* lx 只取链，不能当当前搜索源 */
   curSrcId=id;
   try{ localStorage.setItem(SRC_KEY,id); }catch(e){}
   if(!quiet) renderSrcState();
@@ -100,7 +100,9 @@ function pushCustom(url,origin){
 }
 function saveCustom(){
   try{
-    const list=SOURCES.filter(function(s){ return s.custom&&s.origin!=='builtin'; })
+    /* lx 源不走这里持久化：它由 lxBase(LX_KEY)+脚本(LX_SCRIPT_KEY)单独保管，
+       否则重启后会被 pushCustom 当普通 auto 源恢复、探测成失效。 */
+    const list=SOURCES.filter(function(s){ return s.custom&&s.origin!=='builtin'&&s.origin!=='lx'; })
       .map(function(s){ return {url:s.base, origin:s.origin||'manual', name:s.name}; });
     localStorage.setItem(SRC_LIST_KEY, JSON.stringify(list));
   }catch(e){}
@@ -120,16 +122,34 @@ function loadSources(){
   try{ const v=localStorage.getItem(SRC_KEY); if(v&&srcById(v)) curSrcId=v; }catch(e){}
   if(!curSrcId) curSrcId=SOURCES[0].id;
   try{ const u=localStorage.getItem(SUB_KEY); if(u&&$('apiSubUrl')) $('apiSubUrl').value=u; }catch(e){}
-  loadLx(); renderLxState();
+  loadLx(); syncLxIntoPool(); renderLxState();
+}
+/* 把导入的 lx 后端登记成候选池里的一员（kind:'lx'、仅取链不搜索）。
+   lx 后端只支持取链（实测 search 返回「缺少歌曲 ID」），故 srcSearch 会跳过它、
+   但取链时按候选顺序参与、源状态列表里也能看到。这样"探测到的源自动换源时
+   会显示 / 会用到"。origin:'lx' + custom:true 但不写进 SRC_LIST_KEY，重启靠 loadLx 恢复。 */
+const LX_SRC_ID='__lx_imported__';
+function syncLxIntoPool(){
+  /* 先摘掉旧的 lx 源（若有），避免重复或残留 */
+  SOURCES=SOURCES.filter(function(s){ return s.id!==LX_SRC_ID; });
+  if(lxBase){
+    const meta=(typeof lxMeta!=='undefined')?lxMeta:null;
+    const nm=(meta&&meta.name)?String(meta.name).slice(0,16):'lx 音源';
+    SOURCES.push({id:LX_SRC_ID, name:nm, base:lxBase, kind:'lx', custom:true,
+                  origin:'lx', searchable:false, alive:true});
+  }
+  /* 当前源若被摘掉，回落到第一个可用源 */
+  if(!srcById(curSrcId)) curSrcId=SOURCES[0].id;
 }
 function renderSrcState(){
   const box=$('apiSrcState'); if(!box) return;
   const cur=curSrc();
   box.textContent=SOURCES.map(function(s){
+    if(s.kind==='lx') return '　备用｜'+s.name+'｜仅取链｜lx 音源';
     const mark=s.id===cur.id?'▶ 正在用':'　备用';
     const st=s.alive===undefined?'未探测':(s.alive?'可用':'失效');
     return mark+'｜'+s.name+'｜'+st+(s.custom?'｜自定义':'');
-  }).join('\n')+'\n共 '+SOURCES.length+' 个接口，失效会自动跳到下一个。';
+  }).join('\n')+'\n共 '+SOURCES.length+' 个接口，失效会自动跳到下一个（lx 音源只取链，不参与搜索）。';
 }
 
 /* ---- 两种接口形态的适配（gd 风格 / meting 风格），自定义地址自动识别 ---- */
@@ -150,6 +170,9 @@ function mapMeting(d,srcName){
   }).filter(function(x){ return x.name&&(x.url||x.meta.id); });
 }
 async function srcSearch(s,kw){
+  /* lx 后端只取链、不搜索（实测 types=search 返回「缺少歌曲 ID」）。
+     它在候选池里只负责取链这一环，搜索阶段跳过，避免被误判失效。 */
+  if(s.kind==='lx') return [];
   if(s.kind==='gd'||s.kind==='auto'){
     const d=await apiJson(s.base+'?types=search&source=netease&name='+encodeURIComponent(kw)+'&count=20');
     const list=mapGd(d,s.name);
@@ -339,8 +362,9 @@ async function lxImportText(txt,label){
   /* 轨道2：沙箱装载并提炼（可能失败，失败不影响轨道1） */
   let meta=null;
   try{ meta=await lxLoadScript(txt); }catch(e){}
-  renderLxState();
-  if(meta) toast((meta.sandbox?'已装载并提炼：':'已识别：')+meta.name+(meta.version?' '+meta.version:'')+(meta.sandbox?'':'（静态提炼）'),'ok');
+  syncLxIntoPool();          /* 导入成功后立即登记进候选池：源状态列表可见、换源取链按序用到 */
+  renderLxState(); renderSrcState();
+  if(meta) toast((meta.sandbox?'已装载并提炼：':'已识别：')+meta.name+(meta.version?' '+meta.version:'')+(meta.sandbox?'':'（静态提炼）')+'，已加入源池','ok');
   else if(base) toast('已导入 lx 后端：'+base+'（取链走后端兜底）','ok');
   else toast('没能识别这段内容：既读不出后端地址，也读不出音源信息。请确认是 lx 音源 .js 或含 /lx/api/ 的地址','err');
   return !!(meta||base);
@@ -357,7 +381,8 @@ $('btnLxImport').addEventListener('click',async function(){
       /* 直接给后端地址：没有脚本可提炼，只存后端 */
       lxBase=direct+'/'; saveLx();
       try{ lxKillWorker(); }catch(e){}
-      btn.disabled=old; btn.textContent='装载并提炼'; renderLxState(); toast('已导入 lx 后端：'+lxBase,'ok');
+      btn.disabled=old; btn.textContent='装载并提炼';
+      syncLxIntoPool(); renderLxState(); renderSrcState(); toast('已导入 lx 后端并加入源池：'+lxBase,'ok');
       if(inp) inp.value=''; return;
     }
     const got=await fetchText(raw);
@@ -386,7 +411,7 @@ $('btnLxClear').addEventListener('click',function(){
   try{ lxKillWorker(); }catch(e){}
   try{ localStorage.removeItem(LX_SCRIPT_KEY); }catch(e){}
   if($('lxFile')) $('lxFile').value='';
-  renderLxState(); toast('已清除导入的 lx 音源');
+  syncLxIntoPool(); renderLxState(); renderSrcState(); toast('已清除导入的 lx 音源（已从源池移除）');
 });
 
 async function resolveOnlineUrl(tr, cancelled){
@@ -399,17 +424,24 @@ async function resolveOnlineUrl(tr, cancelled){
     if(cancelled && cancelled()) return {url:url0, hit:true};
     const s=order[i];
     try{
-      const r=await srcPlay(s,id,want);
+      let r=null;
+      if(s.kind==='lx'){
+        /* lx 源在候选池里按位置参与取链（歌名/歌手/songmid 交给后端），
+           不再只在末尾兜底——探测到的 lx 源换源时确实会被用到。 */
+        r=await lxResolve(tr,want);
+        if(r&&r.url) toast('已用 lx 音源取链：'+s.name);
+      }else{
+        r=await srcPlay(s,id,want);
+      }
       if(r&&r.url){
-        if(s.id!==curSrcId){ setCurSrc(s.id,true); toast('接口已自动切到 '+s.name); }
+        if(s.id!==curSrcId && s.kind!=='lx'){ setCurSrc(s.id,true); toast('接口已自动切到 '+s.name); }
         tr.url=r.url;
         return {url:r.url, hit: r.exact || !(want&&want!=='auto')};
       }
     }catch(e){}
   }
-  /* 常规接口都给不出可用直链时，最后试用户导入的 lx 后端（若有）。
-     不走 SOURCES 候选池，因为 lx 只取链、不搜索。 */
-  if(lxBase){
+  /* 常规接口 + 池内 lx 源都没给出直链时，若用户曾导入 lx 后端但源不在池中（旧存档），再兜底一次。 */
+  if(!SOURCES.some(function(s){ return s.id===LX_SRC_ID; }) && lxBase){
     try{
       const r=await lxResolve(tr,want);
       if(r&&r.url) return {url:r.url, hit:true};
@@ -422,6 +454,8 @@ async function searchAll(kw){
   const order=orderedSources();
   for(let i=0;i<order.length;i++){
     const s=order[i];
+    /* lx 源只取链不搜索：搜索阶段直接跳过，且保留其「可用」状态不被误标失效 */
+    if(s.kind==='lx') continue;
     let list=[];
     try{ list=await srcSearch(s,kw); }catch(e){ list=[]; }
     if(list&&list.length){
@@ -455,6 +489,8 @@ $('btnAutoSrc').addEventListener('click',async ()=>{
 });
 /* ---- API源面板：粘贴多个地址 → 自动探测 → 记住可用的 ---- */
 async function probeSource(s){
+  /* lx 源只取链不搜索：它已装载即视为可用，不用搜索去探（否则被误判失效）；也不设成当前搜索源 */
+  if(s.kind==='lx'){ s.alive=true; renderSrcState(); return true; }
   /* 探测比正常搜索更严格地限时：一个死域名若按 9s 超时再走代理，会拖住整轮同步很久 */
   let ok=false;
   try{
@@ -711,19 +747,20 @@ $('btnCheckSub').addEventListener('click',async function(){
   finally{ btn.disabled=old; btn.textContent='检查更新'; }
 });
 $('btnClearApis').addEventListener('click',function(){
-  const n=SOURCES.filter(function(s){ return s.custom; }).length;
-  if(!n){ toast('没有自定义接口','warn'); return; }
-  SOURCES=SOURCES.filter(function(s){ return !s.custom; });
+  /* v1.9.26：由「清空全部自定义」改为「只清失效的自定义源」，可用的保留。
+     只删探测明确为失效(alive===false)的自定义接口；未探测的(undefined)不算失效，
+     避免把只是没探过的源误删。内置源与 lx 音源都不动。 */
+  const dead=SOURCES.filter(function(s){ return s.custom && s.alive===false; });
+  if(!dead.length){
+    const unprobed=SOURCES.filter(function(s){ return s.custom && s.alive===undefined; }).length;
+    toast(unprobed?('没有已确认失效的自定义源（还有 '+unprobed+' 个未探测，可先点「探测全部接口」）'):'没有失效的自定义源，可用的都保留着','warn');
+    return;
+  }
+  const keep=SOURCES.filter(function(s){ return s.custom && s.alive!==false; }).length;
+  SOURCES=SOURCES.filter(function(s){ return !(s.custom && s.alive===false); });
   if(!srcById(curSrcId)) curSrcId=SOURCES[0].id;
   saveCustom(); renderSrcState();
-  /* 一并清掉订阅，否则下次开机又会自动把它们拉回来 */
-  const hadSub=!!(()=>{ try{ return localStorage.getItem(SUB_KEY); }catch(e){ return null; } })();
-  if(hadSub){
-    try{ localStorage.removeItem(SUB_KEY); localStorage.removeItem(SUB_META_KEY); }catch(e){}
-    if($('apiSubUrl')) $('apiSubUrl').value='';
-    renderSubMeta();
-  }
-  toast('已移除 '+n+' 个自定义接口'+(hadSub?'，并取消订阅自动更新':''));
+  toast('已清除 '+dead.length+' 个失效自定义源'+(keep?'，保留 '+keep+' 个可用源':''),'ok');
 });
 
 function renderSearch(list){
