@@ -1,10 +1,10 @@
 {
-  "version": "1.9.29",
-  "code": 120,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.29/winamper-gold-v1.9.29.apk",
+  "version": "1.9.30",
+  "code": 121,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.30/winamper-gold-v1.9.30.apk",
   "notes": [
-    "自动换源搜索改为真正轮转:每点一次换下一个接口(有几个轮几个),不再每次都是清羽",
-    "轮到星海这类仅取链音源时,用常规接口搜歌名+lx取链,结果标成星海,搜周杰伦点几下就能轮流看到不同来源",
-    "播放清单里链接失效的歌,播放时自动按歌名+歌手换源搜索,搜到可播版本就地续播,搜不到保留原链接"
+    "清理已失效的祈杰接口(api.qijieya.cn,搜索返回0条且超时),内置只留清羽,搜索不再白等超时",
+    "搜索结果智能排序:歌手名精确匹配的单人原唱排最前,合作曲/Live/翻唱/伴奏降权,只重排不删结果",
+    "搜周杰伦时原唱会冒到列表前面,不再埋在一堆合唱Live版里"
   ]
 }

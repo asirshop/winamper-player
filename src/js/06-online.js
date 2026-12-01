@@ -518,7 +518,7 @@ async function autoMatchLrc(tr){
   else{ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); }
 }
 /* ---- 换源取链（v1.9.28）：对当前在线歌强制走已导入的 lx 音源（星海等）重新取链 ----
-   日常播放仍走常规源（清羽/祈杰）；这个按钮是「我想用星海这首」时手动按一下。
+   日常播放仍走常规源（清羽）；这个按钮是「我想用星海这首」时手动按一下。
    成功：替换当前链接并原位续播（保留进度）。失败：保持原播放不动，只提示原因。 */
 async function relinkLxCurrent(){
   const pl=currentPl(); const tr=pl&&pl.tracks[state.track];

@@ -389,6 +389,8 @@ window.__wm={
   relinkLxCurrent:(typeof relinkLxCurrent==='function')?relinkLxCurrent:null,
   /* 仅供测试：12345 轮转换源搜索（v1.9.29） */
   searchAllRotated:(typeof searchAllRotated==='function')?searchAllRotated:null,
+  /* 仅供测试：搜索结果本地智能排序（v1.9.30） */
+  rankSearchResults:(typeof rankSearchResults==='function')?rankSearchResults:null,
   autoRelinkOnError:(typeof autoRelinkOnError==='function')?autoRelinkOnError:null,
   get autoSrcCursor(){ return (typeof autoSrcCursor!=='undefined')?autoSrcCursor:-1; },
   get sourceList(){ return SOURCES.map(function(s){ return {id:s.id, name:s.name, kind:s.kind||'', alive:s.alive}; }); },

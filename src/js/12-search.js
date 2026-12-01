@@ -62,12 +62,12 @@ async function apiText(url,ms){
    内置候选 + 用户粘贴的自定义地址；搜索/取播放地址/取歌词都先走"上次可用的那个"，
    失败就顺着候选池往下试，试到能用的就记住它，下次开机直接用，不用每次从死接口开始等超时。 */
 const SRC_KEY='winamp_api_src_v2', SRC_LIST_KEY='winamp_api_list_v2';
-/* v1.9.19：GDstudio（music-api.gdstudio.xyz）已 503 下线，换成实测可用的两个公开源。
-   两个都是 meting 变体：搜索用 id=关键词（不是 name=），歌词用 type=lrc，
-   故统一标记为 meting2，由下面的适配分支处理。均带 ACAO:*，网页可直连。 */
+/* v1.9.30：祈杰（api.qijieya.cn）实测已失效——搜索返回 0 条、连接超时，
+   却每次都排在第一位被先撞、白等超时。移除之，只留实测可用的清羽。
+   meting 变体：搜索用 id=关键词（不是 name=），歌词用 type=lrc，
+   故统一标记为 meting2，由下面的适配分支处理。带 ACAO:*，网页可直连。 */
 const BUILTIN_SOURCES=[
-  {id:'qijieya', name:'祈杰', base:'https://api.qijieya.cn/meting/', kind:'meting2', origin:'builtin'},
-  {id:'liiiu',   name:'清羽', base:'https://met.liiiu.cn/meting/api', kind:'meting2', origin:'builtin'}
+  {id:'liiiu', name:'清羽', base:'https://met.liiiu.cn/meting/api', kind:'meting2', origin:'builtin'}
 ];
 let SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
 let curSrcId='';
@@ -201,7 +201,7 @@ async function srcSearch(s,kw){
     const list=mapMeting(d,s.name);
     if(list.length){ s.kind='meting'; return list; }
   }
-  /* meting2：祈杰/清羽这类，搜索关键词走 id= 而非 name= */
+  /* meting2：清羽这类，搜索关键词走 id= 而非 name= */
   if(s.kind==='meting2'||s.kind==='auto'){
     const d=await apiJson(s.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=20');
     const list=mapMeting(d,s.name);
@@ -591,7 +591,7 @@ async function doSearch(){
   if(!kw){ toast('请输入搜索关键词','warn'); return; }
   srcDot('busy'); $('searchRes').innerHTML='<div class="s-empty">搜索中…（正在试 '+SOURCES.length+' 个接口）</div>';
   const res=await searchAll(kw);
-  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); renderSrcState(); }
+  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(rankSearchResults(res.list,kw)); srcDot('ok'); renderSrcState(); }
   else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); renderSrcState(); }
 }
 $('btnAutoSrc').addEventListener('click',async ()=>{
@@ -601,7 +601,7 @@ $('btnAutoSrc').addEventListener('click',async ()=>{
   /* v1.9.29：真正 12345 轮转 —— 每点一次换下一个源，轮到 lx（星海）时用常规源搜歌名+lx 取链出结果 */
   $('searchRes').innerHTML='<div class="s-empty">正在轮流换源搜索（共 '+SOURCES.length+' 个接口）…</div>';
   const res=await searchAllRotated(kw);
-  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(res.list); srcDot('ok'); toast('已轮换到接口 '+res.src+'，搜到 '+res.list.length+' 首（再点换下一个）'); }
+  if(res){ res.list.forEach(t=>t.srcLabel=res.src); renderSearch(rankSearchResults(res.list,kw)); srcDot('ok'); toast('已轮换到接口 '+res.src+'，搜到 '+res.list.length+' 首（再点换下一个）'); }
   else { srcDot(''); $('searchRes').innerHTML=FAIL_HTML.replace('{n}',SOURCES.length); toast('所有接口都试过了，请到「API源」粘贴新地址','err'); }
   renderSrcState();
 });
@@ -880,6 +880,33 @@ $('btnClearApis').addEventListener('click',function(){
   saveCustom(); renderSrcState();
   toast('已清除 '+dead.length+' 个失效自定义源'+(keep?'，保留 '+keep+' 个可用源':''),'ok');
 });
+
+/* v1.9.30：搜索结果本地智能排序 —— 不增不删，只重排。
+   背景：免费接口（清羽/GDAPI）搜"周杰伦"返回的多是名字里含周杰伦的合作曲/Live，
+   真正的单人原唱常被埋在后面。这里把「歌手精确命中搜索词」的排最前，
+   合作曲/Live/翻唱/伴奏降权。原相对顺序作 tie-break，保证稳定、不丢结果。 */
+function rankSearchResults(list, kw){
+  if(!Array.isArray(list)) return list;
+  const k=String(kw||'').trim().toLowerCase();
+  if(!k) return list;                            /* 空关键词：原序返回，不做任何降权 */
+  const seps=/[\/、,，&]/;                       /* 多歌手分隔符：合作曲特征 */
+  const down=/\b(live|cover|inst|instrumental|remix|dj|demo|acoustic)\b|现场|演唱会|翻唱|合唱|伴奏|串烧|纯音乐|ktv/i;
+  return list.map(function(t,i){
+    const name=String(t.name||'').trim();
+    const art=String(t.art||t.artist||'').trim();
+    const nl=name.toLowerCase(), al=art.toLowerCase();
+    let s=0;
+    if(k){
+      if(al===k) s+=100;                        /* 歌手精确命中：单人原唱，最想要 */
+      else if(al.indexOf(k)>=0) s+=30;          /* 歌手含关键词：多半带合作 */
+      if(nl===k) s+=20;                         /* 歌名精确命中 */
+      else if(nl.indexOf(k)>=0) s+=10;          /* 歌名含关键词 */
+    }
+    if(down.test(name)) s-=30;                  /* Live/翻唱/伴奏等降权 */
+    if(seps.test(art)) s-=15;                   /* 合作曲降权 */
+    return {t:t, i:i, s:s};
+  }).sort(function(a,b){ return b.s-a.s || a.i-b.i; }).map(function(x){ return x.t; });
+}
 
 function renderSearch(list){
   const box=$('searchRes'); box._list=list;
