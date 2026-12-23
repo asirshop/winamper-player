@@ -6,21 +6,48 @@
    电台统一进固定的「网络电台」歌单（isRadio），和用户的歌曲歌单分开。 */
 /* 清单走 Gitee Contents API（raw 直链不回 ACAO，网页版会被 CORS 拦；Contents API 带 ACAO:*） */
 var RADIO_FEED='https://gitee.com/api/v5/repos/siwey/winamper-player/contents/radios.json';
-/* 内置兜底电台（清单拉不到时用，均为实测可用的 MP3 直链） */
+/* 内置兜底电台（v1.9.31：清单拉不到时用，40 个 HTTPS MP3/AAC 直链，分散多家服务商） */
 var RADIO_BUILTIN=[
-  {name:'怀集音乐之声',   url:'https://lhttp.qingting.fm/live/4804/64k.mp3', group:'音乐'},
-  {name:'清晨音乐台',     url:'https://lhttp.qingting.fm/live/4915/64k.mp3', group:'音乐'},
-  {name:'上海动感101',    url:'https://lhttp.qingting.fm/live/274/64k.mp3',  group:'音乐'},
-  {name:'江苏经典流行音乐',url:'https://lhttp.qtfm.cn/live/4938/64k.mp3',     group:'音乐'},
-  {name:'AsiaFM亚洲经典', url:'https://lhttp.qingting.fm/live/5021912/64k.mp3',group:'音乐'},
-  {name:'动听音乐台',     url:'https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3',group:'音乐'},
-  {name:'两广之声音乐台', url:'https://lhttp.qtfm.cn/live/20500149/64k.mp3',  group:'音乐'},
-  {name:'星空电台',       url:'https://lhttp-hw.qtfm.cn/live/5022379/64k.mp3',group:'音乐'},
-  {name:'SDBA Classics 94.7',url:'https://lhttp.qingting.fm/live/267/64k.mp3',group:'音乐'},
-  {name:'CNR中国之声',    url:'https://lhttp.qtfm.cn/live/15318317/64k.mp3', group:'综合'},
-  {name:'北京新闻广播',   url:'https://lhttp.qtfm.cn/live/339/64k.mp3',      group:'综合'},
-  {name:'广东珠江经济台', url:'https://lhttp.qtfm.cn/live/1259/64k.mp3',     group:'综合'},
-  {name:'安徽小说评书',   url:'https://lhttp.qtfm.cn/live/1951/64k.mp3',     group:'综合'}
+  {name:'怀集音乐之声',url:'https://lhttp.qingting.fm/live/4804/64k.mp3',group:'音乐'},
+  {name:'清晨音乐台',url:'https://lhttp.qingting.fm/live/4915/64k.mp3',group:'音乐'},
+  {name:'上海动感101',url:'https://lhttp.qingting.fm/live/274/64k.mp3',group:'音乐'},
+  {name:'江苏经典流行音乐',url:'https://lhttp.qtfm.cn/live/4938/64k.mp3',group:'音乐'},
+  {name:'AsiaFM亚洲经典',url:'https://lhttp.qingting.fm/live/5021912/64k.mp3',group:'音乐'},
+  {name:'动听音乐台',url:'https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3',group:'音乐'},
+  {name:'两广之声音乐台',url:'https://lhttp.qtfm.cn/live/20500149/64k.mp3',group:'音乐'},
+  {name:'SDBA Classics 94.7',url:'https://lhttp-hw.qtfm.cn/live/267/64k.mp3',group:'音乐'},
+  {name:'891线上音乐台 高清',url:'https://live.fm891.net/192k.aac',group:'音乐'},
+  {name:'听云音乐台',url:'https://m.tyradio.uk/radio.mp3',group:'音乐'},
+  {name:'北京音乐广播',url:'https://lhttp.qtfm.cn/live/332/64k.mp3',group:'音乐'},
+  {name:'广东音乐之声',url:'https://lhttp.qtfm.cn/live/1260/64k.mp3',group:'音乐'},
+  {name:'上海经典金曲 FM103.7',url:'https://lhttp-hw.qtfm.cn/live/273/64k.mp3',group:'音乐'},
+  {name:'四川音乐广播',url:'https://lhttp.qtfm.cn/live/1110/64k.mp3',group:'音乐'},
+  {name:'长沙音乐广播',url:'https://lhttp.qtfm.cn/live/20847/64k.mp3',group:'音乐'},
+  {name:'顺德音乐之声',url:'https://lhttp.qtfm.cn/live/20500150/64k.mp3',group:'音乐'},
+  {name:'云梦音乐台',url:'https://lhttp.qtfm.cn/live/20500187/64k.mp3',group:'音乐'},
+  {name:'CityFM城市音乐台',url:'https://lhttp.qingting.fm/live/20500153/64k.mp3',group:'音乐'},
+  {name:'Big B Radio 华语流行',url:'https://antares.dribbcast.com/proxy/cpop?mp=/s',group:'音乐'},
+  {name:'Bridge Radio 华语HITS',url:'https://das-edge11-live365-dal03.cdnstream.com/a57743_2',group:'音乐'},
+  {name:'50首经典古典音乐',url:'https://lhttp-hw.qtfm.cn/live/5022308/64k.mp3',group:'音乐'},
+  {name:'中国古典音乐',url:'https://radio.chinesemusicworld.com/chinesemusic.mp3',group:'音乐'},
+  {name:'爵士乐',url:'https://ec3.yesstreaming.net:3455/stream',group:'音乐'},
+  {name:'上海丽都复古电台',url:'https://radio.nitro-server.uk/listen/1940sshanghaioldtimesmusicradio/radio.mp3',group:'音乐'},
+  {name:'Phate 动漫电台',url:'https://phate.io/listen',group:'音乐'},
+  {name:'HardBestFM',url:'https://fm.hardbest.cn/listen/hardcore/radio.mp3',group:'音乐'},
+  {name:'CNR中国之声',url:'https://lhttp.qtfm.cn/live/15318317/64k.mp3',group:'综合'},
+  {name:'北京新闻广播',url:'https://lhttp.qtfm.cn/live/339/64k.mp3',group:'综合'},
+  {name:'北京交通广播',url:'https://lhttp.qingting.fm/live/336/64k.mp3',group:'综合'},
+  {name:'广东珠江经济台',url:'https://lhttp.qtfm.cn/live/1259/64k.mp3',group:'综合'},
+  {name:'上海新闻广播',url:'https://lhttp-hw.qtfm.cn/live/270/64k.mp3',group:'综合'},
+  {name:'广东交通之声',url:'https://lhttp.qtfm.cn/live/1262/64k.mp3',group:'综合'},
+  {name:'REPLAY NEWS 中文',url:'https://replaynewszh.ice.infomaniak.ch/replaynewszh-128.mp3',group:'综合'},
+  {name:'安徽小说评书',url:'https://lhttp.qtfm.cn/live/1951/64k.mp3',group:'曲艺故事'},
+  {name:'德云社相声合集',url:'https://proxy.breezeradio.com.cn/proxy/audio?url=https%3A%2F%2Fstream.zeno.fm%2Fyqawwmweq8mtv',group:'曲艺故事'},
+  {name:'阿基米德故事会',url:'https://lhttp.qtfm.cn/live/20500182/64k.mp3',group:'曲艺故事'},
+  {name:'山西故事广播',url:'https://lhttp-hw.qtfm.cn/live/5022511/64k.mp3',group:'曲艺故事'},
+  {name:'蒙古之声',url:'https://api.xmgspace.me/api/vom-latest/',group:'特色'},
+  {name:'机场休息室轻音乐',url:'https://az1.mediacp.eu/listen/airport-lounge-radio/radio.mp3',group:'特色'},
+  {name:'中華衛視 Radio',url:'https://breezeradio.com.cn/proxy/audio?url=https%3A%2F%2Fstream.zeno.fm%2Fmqk26vrxshstv',group:'特色'}
 ];
 var RADIO_CACHE_KEY='winamp_radio_list_v1';
 var radioList=RADIO_BUILTIN.slice();
