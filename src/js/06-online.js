@@ -113,10 +113,16 @@ function trialClipDecision(info){
   const declared=Number(info.declaredDur)||0;
   const actual=Number(info.actualDur)||0;
   const bytes=Number(info.bytes)||0;
+  /* v1.9.36：实际时长已明确超过试听区间（>36s）就是完整版。
+     体积判据只是「拿不到实际时长」时的兜底，绝不能反过来推翻已经播出来的真实时长 ——
+     否则完整版播了几句、后台缓存下完那一刻会被误判成试听，突然换到下一个（可能只有 30 秒的）源。 */
+  if(actual>36) return {trial:false, reason:''};
   if(info.online && actual>=3 && actual<=36){
     return {trial:true, reason:'仅 '+Math.round(actual)+' 秒试听片段'};
   }
-  if(declared>=60 && bytes>0 && bytes<declared*minBps){
+  /* 体积判据：只对「实际时长未知」生效，且留足安全边际（按最低码率的 75% 算），
+     避免 128k mp3 被标了 flac 扩展名 / 码率偏低的完整版被误杀。 */
+  if(actual<=0 && declared>=60 && bytes>0 && bytes<declared*minBps*0.75){
     return {trial:true, reason:'体积不足原曲的 '+Math.max(1,Math.round(bytes*100/(declared*minBps)))+'%（试听片段）'};
   }
   return {trial:false, reason:''};
@@ -154,11 +160,18 @@ function checkTrialClip(tr, actualDur, bytes){
   const url=tr.url||'';
   if(!url) return false;
   if(tr.__trialCheckedUrl===url) return false;
+  /* v1.9.36：能拿到当前播放元素的真实时长就以它为准；真实时长 >36s 直接认定完整版，
+     不再用 HEAD 体积 / meta.ext 去猜 —— HEAD 可能只拿到错误页或旧体积，极易误杀完整版。 */
+  let act=Number(actualDur)||0;
+  if(!(act>0)){
+    try{ if(activeEl&&opSrc===url&&isFinite(activeEl.duration)&&activeEl.duration>0) act=activeEl.duration||0; }catch(e){}
+  }
+  if(act>36) return false;
   const dec=trialClipDecision({
     declaredDur:Number(tr.dur||tr.duration||(tr.meta&&tr.meta.duration)||0)||0,
-    actualDur:Number(actualDur)||0,
+    actualDur:act,
     bytes:Number(bytes)||(tr.meta&&tr.meta.size)||0,
-    ext:urlExt(url)||(tr.meta&&tr.meta.ext)||'',
+    ext:urlExt(url),
     online:true
   });
   if(!dec.trial) return false;
@@ -417,13 +430,14 @@ async function primeBlob(url, tr){
       /* v1.9.32：已是试听片段的链坚决不写缓存/落盘，否则下次点同一首会直接从缓存命中 30 秒版，
          永远换不到完整源。同时用「声明时长 vs 实际字节数」复核一次体积比。 */
       const trialed=tr && ((tr.__trialCheckedUrl===url)||(tr.__trialUrls||[]).indexOf(url)>=0);
+      const curAct=(opSrc===url&&activeEl&&isFinite(activeEl.duration)&&activeEl.duration>0)?activeEl.duration:0;
       const dec=trialClipDecision({
         declaredDur:Number(tr&&(tr.dur||tr.duration||(tr.meta&&tr.meta.duration)))||0,
-        actualDur:0, bytes:b.size, ext:urlExt(url)||(tr&&tr.meta&&tr.meta.ext)||'',
+        actualDur:curAct, bytes:curAct>36?0:b.size, ext:urlExt(url),
         online:!!(tr&&tr.meta&&tr.meta.id)
       });
       if(trialed || dec.trial){
-        if(tr) checkTrialClip(tr, 0, b.size);
+        if(tr) checkTrialClip(tr, curAct, b.size);
         cacheUrl='';
         const ds=$('dStatus'); if(ds) ds.textContent=state.playing?'播放中':'已暂停';
         return null;
@@ -480,6 +494,7 @@ function startOnlineBlob(url, tr, blob){
 function startOnline(url, tr){
   opStage=0; opSrc=url;
   pendingAutoPlay=false;
+  if(tr){ tr.__errRetryUrl=''; }               /* v1.9.36：换到新链接，重新给一次断流重试机会 */
   /* ★ v1.9.5：网络流改由 audioB 承担，audioO 专用于同源 blob。
      原因是一个 Web Audio 的硬规则：元素一旦被 createMediaElementSource 接管过，
      就永久绑在图上 —— 跨域流经它必然静音（CORS 不透明），把图断开则彻底没有输出。
@@ -700,7 +715,7 @@ async function autoRelinkOnError(idx, reason){
       try{
         ok=await resolveTrackByName(tr, isTrial
           ? {rotated:true, excludeUrls:tr.__trialUrls||[], triedKeys:tr.__triedKeys, silent:true}
-          : {silent:true});
+          : {silent:true, excludeUrls:[tr.url], triedKeys:tr.__triedKeys});
       }catch(e){ ok=false; }
       if(state.track!==idx) return;
       if(ok && tr.url){
@@ -831,7 +846,7 @@ function bindAudio(el){
     const d=el.duration;
     state.dur=(isFinite(d)&&d>0)?d:0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline();
     /* v1.9.32：真实时长一出来就判试听片段（在线曲库曲目），命中即拒收并轮转找完整版 */
-    if(tr && tr.kind==='online' && state.dur>0) checkTrialClip(tr, state.dur, tr.__headBytes||0); });
+    if(tr && tr.kind==='online' && state.dur>0) checkTrialClip(tr, state.dur, 0); });
   el.addEventListener('timeupdate',()=>{ if(el!==activeEl) return;
     const t=el.currentTime||0;
     /* readyState>=3 表示后头还有不间断的数据、声音是真在出的；
@@ -847,7 +862,7 @@ function bindAudio(el){
   el.addEventListener('ended',onEnded);
   el.addEventListener('play',()=>{ if(el!==activeEl) return; state.playing=true; setIcon(true); updateDisplay(); });
   el.addEventListener('pause',()=>{ if(el!==activeEl) return; state.playing=false; setIcon(false); });
-  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } { const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
+  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; /* v1.9.36：播到一半网络瞬断先原链接原位重试一次，别立刻当失效源换到 30 秒试听 */ if(_tr&&_tr.kind==='online'&&el.error&&el.error.code===2&&(el.currentTime||0)>1&&_tr.__errRetryUrl!==opSrc){ _tr.__errRetryUrl=opSrc; const _pos=el.currentTime||0; try{ setBuffering(true); el.src=desktopUrl(opSrc); }catch(e){} el.addEventListener('loadedmetadata',function h(){ el.removeEventListener('loadedmetadata',h); try{ el.currentTime=_pos; }catch(e){} if(state.playing){ try{ el.play().catch(function(){}); }catch(e){} } },{once:true}); setTimeout(function(){ if(el===activeEl&&state.playing&&el.paused){ try{ el.play().catch(function(){}); }catch(e){} } },2500); return; } if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
 }
 bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
 /* ---- 缓冲状态巡检（v1.8.20-beta2）----

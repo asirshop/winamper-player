@@ -1,8 +1,8 @@
 {
-  "version": "1.9.35",
-  "code": 126,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.35/winamper-gold-v1.9.35.apk",
+  "version": "1.9.36",
+  "code": 127,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.36/winamper-gold-v1.9.36.apk",
   "notes": [
-    "修复「牡丹亭」「挽红纱」等 VIP 曲只能播 30 秒、唱完反复重播：试听换源按平台+ID 去重，轮完所有源（含 lx 音源）；全源仅试听时不再单曲循环重播 30 秒"
+    "修复完整版唱几句后突然跳到 30 秒试听源：真实时长超过 36 秒不再被体积/扩展名误判成试听；中途断流先原位重试再换源"
   ]
 }
