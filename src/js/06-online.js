@@ -551,6 +551,13 @@ function startRadioTrack(tr, resetIdx){
   if(!list.length) return false;
   if(resetIdx||tr.__radioIdx==null||tr.__radioIdx<0||tr.__radioIdx>=list.length) tr.__radioIdx=0;
   if(resetIdx){ tr.__radioFails=0; tr.__radioStarted=false; tr.__radioReconnects=0; tr.__radioBufHits=0; tr.__radioLow=false; }
+  /* v1.9.41：每次换线路/重连都是「一条新连接」，必须重新等它真的出声。
+     v1.9.40 只在用户点台时清 __radioStarted，重连后旧标记还在，停顿看门狗
+     会把新连接当成「播到一半又卡了」，5.6 秒就再掐一次 —— 手机弱网下变成
+     重连→缓冲→再重连的死循环，听感就是不停卡顿；宽带 PC 起播快不触发所以流畅。 */
+  tr.__radioStarted=false;
+  tr.__radioAt=Date.now();      /* 新连接起始时刻：1.2 秒内不认旧 currentTime 残留为「已起播」 */
+  __radioStall=0; __stallT=-1; __stallN=0;
   const u=list[tr.__radioIdx];
   tr.__radioCur=u;
   const seq=++radioSeq; tr.__radioSeq=seq;
@@ -563,7 +570,8 @@ function startRadioTrack(tr, resetIdx){
     const cur=currentPl().tracks[state.track];
     if(!cur||cur!==tr||tr.__radioSeq!==seq) return;
     if(tr.__radioStarted) return;
-    if(activeEl===audioB&&(audioB.readyState||0)>=1) return;
+    /* v1.9.41：不再因为 readyState≥1 就无限等。连上但 15 秒一个采样都没出来
+       （手机 WebView 常见：TLS 通、元数据到手、数据不来）也要换线重来。 */
     radioFailover(tr,'timeout');
   },15000);
   return true;

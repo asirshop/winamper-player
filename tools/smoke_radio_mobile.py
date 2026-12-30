@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.9.40 回归：手机端电台减负 + 卡顿重连 + 欠载自动降码率
+"""v1.9.41 回归：手机端电台减负 + 卡顿重连 + 欠载自动降码率
 1) 手机 UA 下频谱电台播放时按低帧率绘制、且不再设置非零 shadowBlur；
 2) 频繁缓冲（waiting 计数）→ 自动切到 24k 低码率线路；
 3) 卡顿重连同线路，不增加失败计数、不报错。"""
@@ -125,6 +125,6 @@ async def main():
     errs = [e for e in errors if "favicon" not in e.lower()]
     print("pageerrors =", errs)
     assert not errs, errs
-    print("✔ v1.9.40 手机端电台减负/重连/降码率 回归通过")
+    print("✔ v1.9.41 手机端电台减负/重连/降码率 回归通过")
 
 asyncio.run(main())

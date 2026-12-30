@@ -36,14 +36,15 @@ setInterval(function(){
       /* v1.9.39：只有真的出过声（currentTime 往前走）才谈得上「中途卡住」。
          起播阶段本来就在缓冲，以前这里 8 秒就判卡住并换线，把慢启动的台反复掐断，
          表现成「一直缓冲中 + 不停提示线路不稳」，而蜻蜓官方 App 多等几秒就能播。 */
-      if(advanced && t>0.05){ _rtr.__radioStarted=true; _rtr.__radioFails=0; }
+      if(advanced && t>0.05 && Date.now()-(_rtr.__radioAt||0)>1200){ _rtr.__radioStarted=true; _rtr.__radioFails=0; }
       if(_rtr.__radioStarted){
-        /* v1.9.40：手机网络瞬断常见，5.6 秒无进展先同线路重连（两次无效再换线路），
-           比直接切备用线路恢复更快、也不会因为换线路又抖一次。 */
-        if(advanced){ __radioStall=0; _rtr.__radioReconnects=0; } else __radioStall++;
-        if(__radioStall>=8&&typeof radioFailover==='function'){
+        /* v1.9.41：手机弱网下缓冲停顿 5.6 秒太敏感（正常抖动也会被当成卡死），
+           放宽到 10.5 秒；同线路只给 1 次重连机会，仍卡就换线路。
+           恢复播放后不再清零重连计数，否则坏线路会永远「重连—再卡—再重连」不换线。 */
+        if(advanced) __radioStall=0; else __radioStall++;
+        if(__radioStall>=15&&typeof radioFailover==='function'){
           __radioStall=0;
-          if((_rtr.__radioReconnects||0)<2&&typeof radioReconnect==='function') radioReconnect(_rtr);
+          if((_rtr.__radioReconnects||0)<1&&typeof radioReconnect==='function') radioReconnect(_rtr);
           else radioFailover(_rtr,'stall');
           return;
         }

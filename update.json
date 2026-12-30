@@ -1,6 +1,6 @@
 {
-  "version": "1.9.40",
-  "code": 131,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.40/winamper-gold-v1.9.40.apk",
-  "notes": ["手机端电台更流畅：频谱在手机降帧/去阴影/降分辨率，把资源让给音频；卡顿先同线路重连再换线路；频繁缓冲自动降到24k低码率线路"]
+  "version": "1.9.41",
+  "code": 132,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.41/winamper-gold-v1.9.41.apk",
+  "notes": ["修复手机端电台反复卡顿：重连/换线后重置已起播标记与停顿计时，不再被旧看门狗每5.6秒反复掐断重连；起播最多等15秒，停顿放宽到约10.5秒，同线路只重连1次"]
 }
