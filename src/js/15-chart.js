@@ -285,19 +285,27 @@ function addChartSongs(arr){
   return add.length;
 }
 /* 榜单/外来的「只有歌名」的曲目：播放前按名搜索补全链接与 meta（复用接口候选池） */
-async function resolveTrackByName(tr){
+async function resolveTrackByName(tr, opts){
+  opts=opts||{};
   const name=(tr.name||'').trim();
   if(!name) return false;
   const kw=name+(tr.art?' '+tr.art:'');
-  /* v1.9.3：原来的 6 秒超时太短 —— 这个接口单次就要 2~4 秒，
-     碰到 503 还要退避重试（内部预算 13 秒），6 秒必然被掐断，
-     于是「榜单里的歌点了说没找到，手动搜索却明明有」。
-     现在按接口自身的重试预算给足时间，并且「歌名+歌手」搜不到时
-     退回「只按歌名」再搜一次（歌手名带斜杠、英文名、括号版本都会让组合搜索落空）。 */
+  /* v1.9.32：试听换源时按 12345 轮转取下一个源的结果（与「自动换源搜索」按钮同一游标），
+     并跳过已判为试听的链；普通失效兜底仍走原来的 gdSearch → searchAll 顺序，行为不变。 */
   let list=[];
-  try{ list=await withTimeout(gdSearch(kw), 12000, null) || []; }catch(e){}
-  if(!list.length && kw!==name){
-    try{ list=await withTimeout(gdSearch(name), 12000, null) || []; }catch(e){}
+  if(opts.rotated && typeof searchAllRotated==='function'){
+    try{ const r=await withTimeout(searchAllRotated(kw), 15000, null); if(r&&r.list&&r.list.length) list=r.list; }catch(e){}
+  }
+  if(!list.length){
+    /* v1.9.3：原来的 6 秒超时太短 —— 这个接口单次就要 2~4 秒，
+       碰到 503 还要退避重试（内部预算 13 秒），6 秒必然被掐断，
+       于是「榜单里的歌点了说没找到，手动搜索却明明有」。
+       现在按接口自身的重试预算给足时间，并且「歌名+歌手」搜不到时
+       退回「只按歌名」再搜一次（歌手名带斜杠、英文名、括号版本都会让组合搜索落空）。 */
+    try{ list=await withTimeout(gdSearch(kw), 12000, null) || []; }catch(e){}
+    if(!list.length && kw!==name){
+      try{ list=await withTimeout(gdSearch(name), 12000, null) || []; }catch(e){}
+    }
   }
   if(!list.length){
     /* 还不行就走「和手动搜索完全同一条」的候选池：逐个接口试，试到能用的就记住它。
@@ -305,6 +313,8 @@ async function resolveTrackByName(tr){
        以前就差在这里。 */
     try{ const r=await withTimeout(searchAll(kw), 15000, null); if(r&&r.list&&r.list.length) list=r.list; }catch(e){}
   }
+  const ex=opts.excludeUrls||[];
+  if(ex.length) list=list.filter(function(x){ return !(x&&x.url&&ex.indexOf(x.url)>=0); });
   if(!list.length){ toast('没找到「'+name+'」的可播资源（接口没响应，可稍后重试或手动搜索）','err'); return false; }
   const norm=s=>String(s||'').replace(/[（(【\[].*$/,'').replace(/[\s·\-_~]/g,'').toLowerCase();
   const base=norm(tr.name);
@@ -392,6 +402,11 @@ window.__wm={
   /* 仅供测试：搜索结果本地智能排序（v1.9.30） */
   rankSearchResults:(typeof rankSearchResults==='function')?rankSearchResults:null,
   autoRelinkOnError:(typeof autoRelinkOnError==='function')?autoRelinkOnError:null,
+  /* 仅供测试：试听片段识别与拒收（v1.9.32） */
+  trialClipDecision:(typeof trialClipDecision==='function')?trialClipDecision:null,
+  checkTrialClip:(typeof checkTrialClip==='function')?checkTrialClip:null,
+  probeHeadBytes:(typeof probeHeadBytes==='function')?probeHeadBytes:null,
+  get TRIAL_RELINK_MAX(){ return (typeof TRIAL_RELINK_MAX!=='undefined')?TRIAL_RELINK_MAX:0; },
   get autoSrcCursor(){ return (typeof autoSrcCursor!=='undefined')?autoSrcCursor:-1; },
   get sourceList(){ return SOURCES.map(function(s){ return {id:s.id, name:s.name, kind:s.kind||'', alive:s.alive}; }); },
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },

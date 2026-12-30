@@ -94,6 +94,71 @@ function attachB(){ /* 兜底元素保持原生出声，绝不接入 Web Audio�
    音频 CDN（m801.music.126.net 等）本身不校验 Referer、可直接播，不需要代理。
    机制保留：以后确认有可用代理，往这里加一条即可自动恢复。 */
 const BLOB_PROXIES=[];
+/* ================= 试听片段识别与拒收（v1.9.32，借鉴 LenoMusic dl_engine 判据） =================
+   老问题：部分源给的直链只有 30 秒试听 / VIP 6 秒提示音，它们能正常 loadedmetadata、
+   能出声、不触发 audio error，播到 30 秒直接 ended 跳下一首，从来没被当成"坏链"。
+   判据（纯函数，不依赖网络）：
+     ① 有声明时长 ≥ 60s 时，用 LenoMusic 的「字节数 vs 时长 × 最低码率」：
+        普通 mp3/m4a/aac 最低 5.5KB/s，flac/wav/ape 最低 20KB/s；
+     ② 没有声明时长时，在线曲目（有曲库 meta.id）实际时长落在试听典型区间 3~36s → 判为试听；
+     ③ 时长未知 / 本地文件 / 电台 / 无 meta.id 的用户直链不判，宁可不杀。
+   命中后：不写缓存和落盘（避免下次从缓存命中 30 秒版本），按源列表 12345 轮转自动换源。 */
+const TRIAL_MIN_BPS=5.5*1024;
+const TRIAL_LOSSLESS_BPS=20*1024;
+function trialClipDecision(info){
+  info=info||{};
+  const ext=String(info.ext||'').toLowerCase();
+  const lossless=/(^|\.)(flac|wav|ape)$/.test(ext)||info.lossless===true;
+  const minBps=lossless?TRIAL_LOSSLESS_BPS:TRIAL_MIN_BPS;
+  const declared=Number(info.declaredDur)||0;
+  const actual=Number(info.actualDur)||0;
+  const bytes=Number(info.bytes)||0;
+  if(info.online && actual>=3 && actual<=36){
+    return {trial:true, reason:'仅 '+Math.round(actual)+' 秒试听片段'};
+  }
+  if(declared>=60 && bytes>0 && bytes<declared*minBps){
+    return {trial:true, reason:'体积不足原曲的 '+Math.max(1,Math.round(bytes*100/(declared*minBps)))+'%（试听片段）'};
+  }
+  return {trial:false, reason:''};
+}
+function urlExt(u){
+  const m=String(u||'').match(/\.(mp3|flac|wav|ape|m4a|aac|ogg)(?:\?|$)/i);
+  return m?m[1].toLowerCase():'';
+}
+/* HEAD 探真实体积：跨域无 CORS 时静默失败，不阻塞播放（与出声并行） */
+async function probeHeadBytes(url, timeoutMs){
+  if(!url||!/^https?:/i.test(url)) return 0;
+  let ctl=null, t=null;
+  try{
+    ctl=new AbortController();
+    t=setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, timeoutMs||3000);
+    const r=await fetch(url,{method:'HEAD',mode:'cors',signal:ctl.signal});
+    const len=Number(r.headers.get('content-length')||0)||0;
+    return r.ok?len:0;
+  }catch(e){ return 0; }
+  finally{ if(t) clearTimeout(t); }
+}
+/* 对当前曲目的一条链做试听判定；命中即标记并触发按源轮转换源。同一条链只判一次。 */
+function checkTrialClip(tr, actualDur, bytes){
+  if(!tr||tr.kind!=='online'||!(tr.meta&&tr.meta.id)) return false;
+  const url=tr.url||'';
+  if(!url) return false;
+  if(tr.__trialCheckedUrl===url) return false;
+  const dec=trialClipDecision({
+    declaredDur:Number(tr.dur||tr.duration||0)||0,
+    actualDur:Number(actualDur)||0,
+    bytes:Number(bytes)||0,
+    ext:urlExt(url),
+    online:true
+  });
+  if(!dec.trial) return false;
+  tr.__trialCheckedUrl=url;
+  tr.__trialUrls=tr.__trialUrls||[];
+  if(tr.__trialUrls.indexOf(url)<0) tr.__trialUrls.push(url);
+  toast('检测到'+dec.reason+'，正在自动换源找完整版…','warn');
+  if(typeof autoRelinkOnError==='function') autoRelinkOnError(state.track,'trial');
+  return true;
+}
 /* 缓存到手后是否切到本地文件、切过去从哪一秒接上（纯函数，便于自动测试）
    原则：位置用 currentTime 原位接上，绝不往回退（回退等于重听一段，比断一下更明显）。
    v1.9.5：网络流卡着（readyState<3）时更要切 —— 手上的 blob 是完整本地文件，
@@ -336,6 +401,20 @@ async function primeBlob(url, tr){
       }
     }
     if(b && blobTarget===url && !myCtl.signal.aborted){
+      /* v1.9.32：已是试听片段的链坚决不写缓存/落盘，否则下次点同一首会直接从缓存命中 30 秒版，
+         永远换不到完整源。同时用「声明时长 vs 实际字节数」复核一次体积比。 */
+      const trialed=tr && ((tr.__trialCheckedUrl===url)||(tr.__trialUrls||[]).indexOf(url)>=0);
+      const dec=trialClipDecision({
+        declaredDur:Number(tr&&(tr.dur||tr.duration))||0,
+        actualDur:0, bytes:b.size, ext:urlExt(url),
+        online:!!(tr&&tr.meta&&tr.meta.id)
+      });
+      if(trialed || dec.trial){
+        if(tr) checkTrialClip(tr, 0, b.size);
+        cacheUrl='';
+        const ds=$('dStatus'); if(ds) ds.textContent=state.playing?'播放中':'已暂停';
+        return null;
+      }
       blobReady=b; cachePut(url,b);
       diskPut(diskKey(tr, effQuality()), b);            /* 顺手落盘，下次同一首直接本地取 */
       if(tr){ tr.__blob=b; holdBlob(tr); }
@@ -405,6 +484,11 @@ function startOnline(url, tr){
   audioB.removeAttribute('crossorigin');
   audioB.src=url;
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
+  /* v1.9.32：并行 HEAD 探真实体积，供试听判据交叉印证；无 CORS 时静默跳过，绝不阻塞出声。 */
+  if(tr&&tr.kind==='online'&&tr.meta&&tr.meta.id){
+    tr.__probeUrl=url; tr.__headBytes=0;
+    probeHeadBytes(url,3000).then(function(n){ if(n>0&&tr.__probeUrl===url) tr.__headBytes=n; });
+  }
   /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
      直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
   if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
@@ -418,7 +502,11 @@ async function loadTrack(idx){
   __rescued=false;                             /* 换歌：允许这套保护重新介入一次 */
   audEl=null; audPos=0;                        /* 换歌：可听进度从零开始，别拿上一首的基线 */
   const tr=pl.tracks[idx];
-  if(tr) tr.__nameRelinked=false;              /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
+  if(tr){
+    tr.__nameRelinked=false;                   /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
+    tr.__relinkCount=0;                        /* v1.9.32：试听换源计数与已拒收链一并重置 */
+    tr.__trialCheckedUrl=''; tr.__trialUrls=[];
+  }
   cancelPrefetch();                            /* 切歌先掐掉上一首的在途预取，避免请求叠积 */
   if(actx&&gainNode){ try{ gainNode.gain.cancelScheduledValues(actx.currentTime); gainNode.gain.setTargetAtTime(0,actx.currentTime,0.04);}catch(e){} }
   if(lastBlob){ try{ URL.revokeObjectURL(lastBlob); }catch(e){} lastBlob=null; }
@@ -553,22 +641,34 @@ async function relinkLxCurrent(){
 }
 $('btnRelinkLx').addEventListener('click',relinkLxCurrent);
 /* v1.9.29：链接真正播放失败（audio error）时，自动按「歌名+歌手」换源搜索重试一次。
-   带 __nameRelinked 标记防循环：每次主动切歌重置，一首歌最多自动重搜一次。 */
+   v1.9.32：试听片段（30 秒预览 / VIP 提示音）不会触发 error，改由 loadedmetadata / ended 判出后
+   走同一条换源通道，但允许按源列表 12345 最多轮转 5 次、跳过已判试听的链，直到找到完整版。
+   带 __nameRelinked / __relinkCount 防循环：主动切歌重置，绝不无限重试。 */
+const TRIAL_RELINK_MAX=5;
 let nameRelinkBusy=false;
-async function autoRelinkOnError(idx){
+async function autoRelinkOnError(idx, reason){
   if(nameRelinkBusy) return;
   const pl=currentPl(); const tr=pl&&pl.tracks[idx];
   if(!tr || tr.kind==='local' || tr.kind==='radio' || !tr.name) return;
   if(state.track!==idx) return;                       /* 已切歌：别动 */
-  if(tr.__nameRelinked){ toast('已自动换源搜索过仍放不出，请手动搜索或换一首','err'); return; }
-  tr.__nameRelinked=true;
+  const isTrial=(reason==='trial');
+  if(!isTrial){
+    if(tr.__nameRelinked){ toast('已自动换源搜索过仍放不出，请手动搜索或换一首','err'); return; }
+    tr.__nameRelinked=true;
+  }
+  tr.__relinkCount=tr.__relinkCount||0;
+  if(tr.__relinkCount>=TRIAL_RELINK_MAX){
+    toast(isTrial?'已依次尝试多个源，均只有试听片段，暂保留当前版本':'已自动换源搜索过仍放不出，请手动搜索或换一首','err');
+    return;
+  }
+  tr.__relinkCount++;
   nameRelinkBusy=true;
-  toast('链接放不出，正在自动换源搜索…','warn');
+  toast(isTrial?('检测到试听片段，正在按源列表换源（第 '+tr.__relinkCount+' 次）…'):'链接放不出，正在自动换源搜索…','warn');
   try{
-    const ok=await resolveTrackByName(tr);
+    const ok=await resolveTrackByName(tr, isTrial?{rotated:true, excludeUrls:tr.__trialUrls||[]}:null);
     if(state.track!==idx) return;
-    if(ok && tr.url){ startOnline(tr.url,tr); toast('已自动换源搜索并重试：'+tr.name,'ok'); try{ play(); }catch(e){} }
-    else toast('自动换源也没找到可播版本，请手动搜索','err');
+    if(ok && tr.url){ startOnline(tr.url,tr); toast((isTrial?'已换到新源：':'已自动换源搜索并重试：')+tr.name,'ok'); try{ play(); }catch(e){} }
+    else toast(isTrial?'换源没找到完整版本，暂保留当前试听链':'自动换源也没找到可播版本，请手动搜索','err');
   }catch(e){}
   finally{ nameRelinkBusy=false; }
 }
@@ -602,6 +702,13 @@ function onEnded(){
   /* v1.9.19 电台：直播流若意外断开，重连当前台而不是跳到下一首/停止 */
   const _pl=currentPl(); const _tr=(_pl&&state.track>=0)?_pl.tracks[state.track]:null;
   if(_tr&&_tr.kind==='radio'){ setTimeout(function(){ if(state.track>=0&&currentPl()===_pl&&currentPl().tracks[state.track]===_tr) loadTrack(state.track); },800); return; }
+  /* v1.9.32：30 秒试听片段会正常播完并触发 ended（不触发 audio error）。
+     若实际时长落在试听区间且还有换源余量，拒收它、按源列表换完整版，而不是直接跳下一首。 */
+  if(_tr&&_tr.kind==='online'&&_tr.meta&&_tr.meta.id&&state.dur>0&&state.dur<=36&&
+     (_tr.__relinkCount||0)<TRIAL_RELINK_MAX&&typeof autoRelinkOnError==='function'){
+    autoRelinkOnError(state.track,'trial');
+    return;
+  }
   /* 「播完当前这首后停止」优先于循环/随机：先让他停，不再自动接下一首 */
   if(typeof sleepAfterTrack!=='undefined' && sleepAfterTrack){
     sleepClear();
@@ -667,7 +774,10 @@ function bindAudio(el){
   el.addEventListener('loadedmetadata',()=>{ if(el!==activeEl) return;
     const tr=(currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
     if(tr&&tr.kind==='radio'){ state.dur=0; $('totTime').textContent='直播'; renderProg(); return; }  // 直播流 duration=Infinity，别碰进度条
-    state.dur=el.duration||0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline(); });
+    const d=el.duration;
+    state.dur=(isFinite(d)&&d>0)?d:0; $('totTime').textContent=fmtDur(state.dur); renderProg(); if(el===audioO) routeOnline();
+    /* v1.9.32：真实时长一出来就判试听片段（在线曲库曲目），命中即拒收并轮转找完整版 */
+    if(tr && tr.kind==='online' && state.dur>0) checkTrialClip(tr, state.dur, tr.__headBytes||0); });
   el.addEventListener('timeupdate',()=>{ if(el!==activeEl) return;
     const t=el.currentTime||0;
     /* readyState>=3 表示后头还有不间断的数据、声音是真在出的；

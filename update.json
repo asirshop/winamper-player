@@ -1,10 +1,10 @@
 {
-  "version": "1.9.31",
-  "code": 122,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.31/winamper-gold-v1.9.31.apk",
+  "version": "1.9.32",
+  "code": 123,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.32/winamper-gold-v1.9.32.apk",
   "notes": [
-    "网络电台从13个扩充到40个,分音乐/综合/曲艺故事/特色四组,全部HTTPS MP3/AAC直链,实测可播放",
-    "剔除已404的星空电台,服务商从蜻蜓一家分散到17家,不再因单一CDN波动导致全都放不出",
-    "线上清单与断网内置兜底同步更新,电台弹窗点刷新清单即可拉取全部40个台"
+    "新增试听片段识别与拒收:30秒预览/VIP提示音这类能正常出声但不报错的假完整歌,拿到真实时长或体积时当场判出",
+    "命中试听后按源列表12345轮转换源,跳过已拒收链最多轮转5次找完整版,试听链不写缓存不落盘",
+    "新增HEAD探真实体积交叉印证(无CORS时静默跳过),换源失败均保留当前可播链接"
   ]
 }
