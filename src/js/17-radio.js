@@ -344,9 +344,9 @@ function playRadio(x){
     idx=pl.tracks.length-1;
   }else{
     var et=pl.tracks[idx];
-    if(et){ et.url=x.url; et.alt=(x.alt||[]).slice(); et.__radioIdx=0; }
+    if(et){ et.url=x.url; et.alt=(x.alt||[]).slice(); et.__radioIdx=0; et.__radioFails=0; et.__radioStarted=false; }
   }
-  if(pl.tracks[idx]) pl.tracks[idx].__radioIdx=0;
+  if(pl.tracks[idx]){ pl.tracks[idx].__radioIdx=0; pl.tracks[idx].__radioFails=0; pl.tracks[idx].__radioStarted=false; }
   state.pl=rp.idx;                              /* 切到电台歌单：上一首/下一首都在这组电台里 */
   try{ flushSave(); }catch(e){}
   try{ $('radioMask').classList.remove('show'); }catch(e){}

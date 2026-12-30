@@ -4076,7 +4076,10 @@ function startOnline(url, tr){
      而设了它，遇到「不回 ACAO 的 CDN」反而会连加载都失败，
      表现就是点了歌一直转圈、进不了播放状态。 */
   audioB.removeAttribute('crossorigin');
-  audioB.src=desktopUrl(url);
+  /* v1.9.39 电台直播流不走本地/原生代理：代理要等 8KB 缓冲才吐出响应头、且桌面端单线程转发
+     会把整个服务卡住，直播流还会被 30 秒总超时掐断 —— 表现为「一直缓冲中 + 线路不稳」。
+     电台全是 https 直链，WebView/浏览器可直接播放，绕开代理最稳。 */
+  audioB.src=(tr&&tr.kind==='radio')?url:desktopUrl(url);
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
   /* v1.9.32：并行 HEAD 探真实体积，供试听判据交叉印证；无 CORS 时静默跳过，绝不阻塞出声。 */
   if(tr&&tr.kind==='online'&&tr.meta&&tr.meta.id){
@@ -4105,19 +4108,22 @@ function startRadioTrack(tr, resetIdx){
   const list=radioCandidates(tr);
   if(!list.length) return false;
   if(resetIdx||tr.__radioIdx==null||tr.__radioIdx<0||tr.__radioIdx>=list.length) tr.__radioIdx=0;
+  if(resetIdx){ tr.__radioFails=0; tr.__radioStarted=false; }
   const u=list[tr.__radioIdx];
   tr.__radioCur=u;
   const seq=++radioSeq; tr.__radioSeq=seq;
   startOnline(u, tr);
   clearTimeout(radioTimer);
-  /* 起播看门狗：10 秒内还没进入可播状态（连接超时/空流）就切备用线路 */
+  /* 起播看门狗（v1.9.39）：15 秒内连元数据都没拿到才算这条线路不通。
+     只要 readyState≥1 说明已连上，慢慢缓冲也交给停顿看门狗，不再反复掐断重连。 */
   radioTimer=setTimeout(function(){
     if(state.track<0||!currentPl()) return;
     const cur=currentPl().tracks[state.track];
     if(!cur||cur!==tr||tr.__radioSeq!==seq) return;
-    if(activeEl===audioB&&(audioB.readyState||0)>=2&&!audioB.paused) return;
+    if(tr.__radioStarted) return;
+    if(activeEl===audioB&&(audioB.readyState||0)>=1) return;
     radioFailover(tr,'timeout');
-  },10000);
+  },15000);
   return true;
 }
 function radioFailover(tr, reason){
@@ -4128,6 +4134,14 @@ function radioFailover(tr, reason){
   const list=radioCandidates(tr);
   if(list.length<2){
     if(reason==='error') toast('电台「'+(tr.name||'')+'」连接失败，可稍后重试或换一个台','warn');
+    return;
+  }
+  tr.__radioFails=(tr.__radioFails||0)+1;
+  if(tr.__radioFails>list.length){
+    /* 所有候选线路都试过仍不通：停下来明确告知，别再无限轮询刷「线路不稳」 */
+    tr.__radioFails=0; tr.__radioStarted=false;
+    try{ clearTimeout(radioTimer); }catch(e){}
+    try{ state.playing=false; setIcon(false); updateDisplay(); toast('电台「'+(tr.name||'')+'」的线路暂时连不上，可能被当前网络屏蔽，换一个台试试','err'); }catch(e){}
     return;
   }
   tr.__radioIdx=((tr.__radioIdx||0)+1)%list.length;
@@ -4542,12 +4556,18 @@ setInterval(function(){
   if(el===audioB){
     const _rpl=currentPl(); const _rtr=_rpl&&state.track>=0?_rpl.tracks[state.track]:null;
     if(_rtr&&_rtr.kind==='radio'){
-      if(advanced) __radioStall=0; else __radioStall++;
-      if(__radioStall>=12&&typeof radioFailover==='function'){
-        __radioStall=0;
-        radioFailover(_rtr,'stall');
-        return;
-      }
+      /* v1.9.39：只有真的出过声（currentTime 往前走）才谈得上「中途卡住」。
+         起播阶段本来就在缓冲，以前这里 8 秒就判卡住并换线，把慢启动的台反复掐断，
+         表现成「一直缓冲中 + 不停提示线路不稳」，而蜻蜓官方 App 多等几秒就能播。 */
+      if(advanced && t>0.05){ _rtr.__radioStarted=true; _rtr.__radioFails=0; }
+      if(_rtr.__radioStarted){
+        if(advanced) __radioStall=0; else __radioStall++;
+        if(__radioStall>=20&&typeof radioFailover==='function'){
+          __radioStall=0;
+          radioFailover(_rtr,'stall');
+          return;
+        }
+      }else __radioStall=0;
     }else __radioStall=0;
   }else __radioStall=0;
 
@@ -5735,9 +5755,14 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.38';
-const APP_CODE = 129;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.39';
+const APP_CODE = 130;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.39', code:130, date:'2026-12-30', notes:[
+    '修复电台「点了就一直缓冲中、还反复提示线路不稳」：直播流不再经过本地/原生代理，改为直连蜻蜓 https 直播地址。原先代理要攒满缓冲才吐出响应头，桌面端还是单线程串行转发，一路直播流会把整个本地服务占死；转发客户端 30 秒总超时也会把直播流拦腰掐断。',
+    '修复换线误判：起播阶段本来就在缓冲，旧逻辑 8 秒没出声就当成卡死并切线路，把慢启动的台反复掐断重连。现在只有真的出过声才开始算「卡住」，起播最多等 15 秒；所有候选线路都试过仍不通就停下来明确提示，不再无限轮播。',
+    '桌面版本地服务改为每个请求独立线程，代理转发去掉整请求总超时（只保留连接超时），换台、保存数据、搜索不会再被一路音频流堵住；大文件也不会下到一半被 30 秒超时切断。'
+  ]},
   { v:'1.9.38', code:129, date:'2026-12-30', notes:[
     '补齐蜻蜓 FM「网络台」分类：接入两广之声音乐台、怀集音乐之声、清晨音乐台、AsiaFM 亚洲系列、动听音乐台、星河音乐、云梦音乐台等 45 个互联网电台，单独成「网络台」分组，内置兜底与在线清单同步收录。',
     '修复点「刷新清单」会把网络台等非分类接口里的台冲掉的问题：实时目录合并时现在会保留旧清单中未出现的台（按台 ID 与台名判重）。'
@@ -9631,9 +9656,9 @@ function playRadio(x){
     idx=pl.tracks.length-1;
   }else{
     var et=pl.tracks[idx];
-    if(et){ et.url=x.url; et.alt=(x.alt||[]).slice(); et.__radioIdx=0; }
+    if(et){ et.url=x.url; et.alt=(x.alt||[]).slice(); et.__radioIdx=0; et.__radioFails=0; et.__radioStarted=false; }
   }
-  if(pl.tracks[idx]) pl.tracks[idx].__radioIdx=0;
+  if(pl.tracks[idx]){ pl.tracks[idx].__radioIdx=0; pl.tracks[idx].__radioFails=0; pl.tracks[idx].__radioStarted=false; }
   state.pl=rp.idx;                              /* 切到电台歌单：上一首/下一首都在这组电台里 */
   try{ flushSave(); }catch(e){}
   try{ $('radioMask').classList.remove('show'); }catch(e){}

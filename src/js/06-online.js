@@ -510,7 +510,10 @@ function startOnline(url, tr){
      而设了它，遇到「不回 ACAO 的 CDN」反而会连加载都失败，
      表现就是点了歌一直转圈、进不了播放状态。 */
   audioB.removeAttribute('crossorigin');
-  audioB.src=desktopUrl(url);
+  /* v1.9.39 电台直播流不走本地/原生代理：代理要等 8KB 缓冲才吐出响应头、且桌面端单线程转发
+     会把整个服务卡住，直播流还会被 30 秒总超时掐断 —— 表现为「一直缓冲中 + 线路不稳」。
+     电台全是 https 直链，WebView/浏览器可直接播放，绕开代理最稳。 */
+  audioB.src=(tr&&tr.kind==='radio')?url:desktopUrl(url);
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
   /* v1.9.32：并行 HEAD 探真实体积，供试听判据交叉印证；无 CORS 时静默跳过，绝不阻塞出声。 */
   if(tr&&tr.kind==='online'&&tr.meta&&tr.meta.id){
@@ -539,19 +542,22 @@ function startRadioTrack(tr, resetIdx){
   const list=radioCandidates(tr);
   if(!list.length) return false;
   if(resetIdx||tr.__radioIdx==null||tr.__radioIdx<0||tr.__radioIdx>=list.length) tr.__radioIdx=0;
+  if(resetIdx){ tr.__radioFails=0; tr.__radioStarted=false; }
   const u=list[tr.__radioIdx];
   tr.__radioCur=u;
   const seq=++radioSeq; tr.__radioSeq=seq;
   startOnline(u, tr);
   clearTimeout(radioTimer);
-  /* 起播看门狗：10 秒内还没进入可播状态（连接超时/空流）就切备用线路 */
+  /* 起播看门狗（v1.9.39）：15 秒内连元数据都没拿到才算这条线路不通。
+     只要 readyState≥1 说明已连上，慢慢缓冲也交给停顿看门狗，不再反复掐断重连。 */
   radioTimer=setTimeout(function(){
     if(state.track<0||!currentPl()) return;
     const cur=currentPl().tracks[state.track];
     if(!cur||cur!==tr||tr.__radioSeq!==seq) return;
-    if(activeEl===audioB&&(audioB.readyState||0)>=2&&!audioB.paused) return;
+    if(tr.__radioStarted) return;
+    if(activeEl===audioB&&(audioB.readyState||0)>=1) return;
     radioFailover(tr,'timeout');
-  },10000);
+  },15000);
   return true;
 }
 function radioFailover(tr, reason){
@@ -562,6 +568,14 @@ function radioFailover(tr, reason){
   const list=radioCandidates(tr);
   if(list.length<2){
     if(reason==='error') toast('电台「'+(tr.name||'')+'」连接失败，可稍后重试或换一个台','warn');
+    return;
+  }
+  tr.__radioFails=(tr.__radioFails||0)+1;
+  if(tr.__radioFails>list.length){
+    /* 所有候选线路都试过仍不通：停下来明确告知，别再无限轮询刷「线路不稳」 */
+    tr.__radioFails=0; tr.__radioStarted=false;
+    try{ clearTimeout(radioTimer); }catch(e){}
+    try{ state.playing=false; setIcon(false); updateDisplay(); toast('电台「'+(tr.name||'')+'」的线路暂时连不上，可能被当前网络屏蔽，换一个台试试','err'); }catch(e){}
     return;
   }
   tr.__radioIdx=((tr.__radioIdx||0)+1)%list.length;

@@ -33,12 +33,18 @@ setInterval(function(){
   if(el===audioB){
     const _rpl=currentPl(); const _rtr=_rpl&&state.track>=0?_rpl.tracks[state.track]:null;
     if(_rtr&&_rtr.kind==='radio'){
-      if(advanced) __radioStall=0; else __radioStall++;
-      if(__radioStall>=12&&typeof radioFailover==='function'){
-        __radioStall=0;
-        radioFailover(_rtr,'stall');
-        return;
-      }
+      /* v1.9.39：只有真的出过声（currentTime 往前走）才谈得上「中途卡住」。
+         起播阶段本来就在缓冲，以前这里 8 秒就判卡住并换线，把慢启动的台反复掐断，
+         表现成「一直缓冲中 + 不停提示线路不稳」，而蜻蜓官方 App 多等几秒就能播。 */
+      if(advanced && t>0.05){ _rtr.__radioStarted=true; _rtr.__radioFails=0; }
+      if(_rtr.__radioStarted){
+        if(advanced) __radioStall=0; else __radioStall++;
+        if(__radioStall>=20&&typeof radioFailover==='function'){
+          __radioStall=0;
+          radioFailover(_rtr,'stall');
+          return;
+        }
+      }else __radioStall=0;
     }else __radioStall=0;
   }else __radioStall=0;
 
