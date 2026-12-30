@@ -1,9 +1,8 @@
 {
-  "version": "1.9.34",
-  "code": 125,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.34/winamper-gold-v1.9.34.apk",
+  "version": "1.9.35",
+  "code": 126,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.35/winamper-gold-v1.9.35.apk",
   "notes": [
-    "修复搜索「青花瓷」等歌曲时原唱被翻唱/现场版挤出列表：QQ 搜索限流时自动改用联想接口兜底，周杰伦《青花瓷》稳定排第一",
-    "酷狗搜索结果不再因付费标记把原唱压到翻唱之后；手机 APK 与桌面版同步生效"
+    "修复「牡丹亭」「挽红纱」等 VIP 曲只能播 30 秒、唱完反复重播：试听换源按平台+ID 去重，轮完所有源（含 lx 音源）；全源仅试听时不再单曲循环重播 30 秒"
   ]
 }
