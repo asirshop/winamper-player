@@ -8,7 +8,7 @@
    ② 起播门：网络流 6 秒还没起来，就停手把带宽全让给缓存，缓存完成自动接上 ——
       这就是「缓存的时候就停播等待、显示正在缓存」的做法，比假装在播诚实得多；
    ③ 停顿看门狗：blob 播到一半 currentTime 连续 4 秒不动 → 自动退回原生播放。 */
-let __stallT=-1, __stallN=0, __waitSince=0;
+let __stallT=-1, __stallN=0, __waitSince=0, __radioStall=0;
 function cachePctText(){
   if(!cacheUrl) return '';
   const mb=cacheGot>0?(' · '+(cacheGot/1048576).toFixed(1)+'MB'):'';
@@ -28,6 +28,19 @@ setInterval(function(){
   const advanced = __stallT<0 ? true : (t>__stallT+0.05);
   __stallT=t;
   __stallN = advanced ? 0 : __stallN+1;
+
+  /* ①-b 电台停顿看门狗（v1.9.37）：直播流中途断流/卡死约 8 秒无进展，自动切备用线路 */
+  if(el===audioB){
+    const _rpl=currentPl(); const _rtr=_rpl&&state.track>=0?_rpl.tracks[state.track]:null;
+    if(_rtr&&_rtr.kind==='radio'){
+      if(advanced) __radioStall=0; else __radioStall++;
+      if(__radioStall>=12&&typeof radioFailover==='function'){
+        __radioStall=0;
+        radioFailover(_rtr,'stall');
+        return;
+      }
+    }else __radioStall=0;
+  }else __radioStall=0;
 
   /* ② 起播门 */
   if(el===audioB && t<0.05 && (el.readyState||0)<2){

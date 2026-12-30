@@ -519,8 +519,55 @@ function startOnline(url, tr){
   }
   /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
      直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
-  if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
+  if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobReady=null; cacheUrl=''; blobTarget=''; return; }
   primeBlob(url, tr);
+}
+/* ---- 电台多线路自动切换（v1.9.37）----
+   蜻蜓每个台配了 3 个官方 lhttp 域名 + 24k 降码率兜底。某些网络下某个域名连不上、
+   或流被中途掐断时，自动轮换下一条候选线路，而不是停在「播放失败」。
+   activeEl 仍是 audioB 原生出声，不缓存、不走试听检测。 */
+let radioSeq=0, radioTimer=null, radioLastFail=0;
+function radioCandidates(tr){
+  const out=[], seen={};
+  function add(u){ u=String(u||''); if(u&&!seen[u]){ seen[u]=1; out.push(u); } }
+  add(tr&&tr.url);
+  ((tr&&tr.alt)||[]).forEach(add);
+  ((tr&&tr.meta&&tr.meta.alt)||[]).forEach(add);
+  return out;
+}
+function startRadioTrack(tr, resetIdx){
+  const list=radioCandidates(tr);
+  if(!list.length) return false;
+  if(resetIdx||tr.__radioIdx==null||tr.__radioIdx<0||tr.__radioIdx>=list.length) tr.__radioIdx=0;
+  const u=list[tr.__radioIdx];
+  tr.__radioCur=u;
+  const seq=++radioSeq; tr.__radioSeq=seq;
+  startOnline(u, tr);
+  clearTimeout(radioTimer);
+  /* 起播看门狗：10 秒内还没进入可播状态（连接超时/空流）就切备用线路 */
+  radioTimer=setTimeout(function(){
+    if(state.track<0||!currentPl()) return;
+    const cur=currentPl().tracks[state.track];
+    if(!cur||cur!==tr||tr.__radioSeq!==seq) return;
+    if(activeEl===audioB&&(audioB.readyState||0)>=2&&!audioB.paused) return;
+    radioFailover(tr,'timeout');
+  },10000);
+  return true;
+}
+function radioFailover(tr, reason){
+  if(!tr||tr.kind!=='radio') return;
+  const now=Date.now();
+  if(now-radioLastFail<600) return;
+  radioLastFail=now;
+  const list=radioCandidates(tr);
+  if(list.length<2){
+    if(reason==='error') toast('电台「'+(tr.name||'')+'」连接失败，可稍后重试或换一个台','warn');
+    return;
+  }
+  tr.__radioIdx=((tr.__radioIdx||0)+1)%list.length;
+  try{ toast('「'+(tr.name||'电台')+'」线路不稳，自动切换备用线路（'+(tr.__radioIdx+1)+'/'+list.length+'）…','warn'); }catch(e){}
+  startRadioTrack(tr,false);
+  try{ if(state.playing) play(); }catch(e){}
 }
 async function loadTrack(idx, userPick){
   const pl=currentPl();
@@ -559,7 +606,7 @@ async function loadTrack(idx, userPick){
     /* v1.9.19 网络电台：直播流直接出声，跳过缓存/按名搜索/接口换链/歌词匹配。
        时长设为 0 —— 进度条显示「直播」而不是 0:00 / 拖动条。 */
     try{ state.dur=0; state.cur=0; $('totTime').textContent='直播'; $('curTime').textContent='● LIVE'; }catch(e){}
-    startOnline(tr.url, tr);
+    startRadioTrack(tr, idx!==prevIdx);
     setLrc(null); followCurrentPage(); pushRecent(tr); updateDisplay(); renderPl();
     play(); applyVolume(true); watchVolume();
     return;
@@ -862,7 +909,7 @@ function bindAudio(el){
   el.addEventListener('ended',onEnded);
   el.addEventListener('play',()=>{ if(el!==activeEl) return; state.playing=true; setIcon(true); updateDisplay(); });
   el.addEventListener('pause',()=>{ if(el!==activeEl) return; state.playing=false; setIcon(false); });
-  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; /* v1.9.36：播到一半网络瞬断先原链接原位重试一次，别立刻当失效源换到 30 秒试听 */ if(_tr&&_tr.kind==='online'&&el.error&&el.error.code===2&&(el.currentTime||0)>1&&_tr.__errRetryUrl!==opSrc){ _tr.__errRetryUrl=opSrc; const _pos=el.currentTime||0; try{ setBuffering(true); el.src=desktopUrl(opSrc); }catch(e){} el.addEventListener('loadedmetadata',function h(){ el.removeEventListener('loadedmetadata',h); try{ el.currentTime=_pos; }catch(e){} if(state.playing){ try{ el.play().catch(function(){}); }catch(e){} } },{once:true}); setTimeout(function(){ if(el===activeEl&&state.playing&&el.paused){ try{ el.play().catch(function(){}); }catch(e){} } },2500); return; } if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
+  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady&&blobTarget===opSrc){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; /* v1.9.36：播到一半网络瞬断先原链接原位重试一次，别立刻当失效源换到 30 秒试听 */ if(_tr&&_tr.kind==='online'&&el.error&&el.error.code===2&&(el.currentTime||0)>1&&_tr.__errRetryUrl!==opSrc){ _tr.__errRetryUrl=opSrc; const _pos=el.currentTime||0; try{ setBuffering(true); el.src=desktopUrl(opSrc); }catch(e){} el.addEventListener('loadedmetadata',function h(){ el.removeEventListener('loadedmetadata',h); try{ el.currentTime=_pos; }catch(e){} if(state.playing){ try{ el.play().catch(function(){}); }catch(e){} } },{once:true}); setTimeout(function(){ if(el===activeEl&&state.playing&&el.paused){ try{ el.play().catch(function(){}); }catch(e){} } },2500); return; } if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } if(_tr&&_tr.kind==='radio'){ radioFailover(_tr,'error'); return; } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
 }
 bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
 /* ---- 缓冲状态巡检（v1.8.20-beta2）----

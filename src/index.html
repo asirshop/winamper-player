@@ -356,11 +356,12 @@
     <div class="modal-body">
       <div class="chart-tools">
         <span id="radioStatus" class="chart-status"></span>
-        <button id="btnRadioRefresh" class="chart-btn" title="从 Gitee 重新拉取电台清单">↻ 刷新清单</button>
+        <button id="btnRadioRefresh" class="chart-btn" title="重新拉取 Gitee 清单并合并蜻蜓 FM 实时目录">↻ 刷新清单</button>
       </div>
+      <input id="radioSearch" type="search" autocomplete="off" placeholder="搜索电台名（如：北京 / 音乐 / 交通 / 新闻）" style="width:100%;box-sizing:border-box;margin:2px 0 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--line,#2a3550);background:var(--card,#141b2b);color:var(--txt);font-size:12px;outline:none">
       <div class="chart-tabs" id="radioTabs"></div>
       <div class="chart-list" id="radioList"></div>
-      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。列表来自 Gitee 公开清单，断网时用内置电台。</p>
+      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。蜻蜓 FM 热门台按分类收录（内置 120+ 个、在线清单 280+ 个），每个台带多条备用线路，连不上或中途卡住会自动切换；断网时用内置电台。</p>
     </div>
   </div>
 </div>
