@@ -15,7 +15,16 @@ function __spTheme(){
   }
 }
 function drawSpectrum(){
-  const __now=performance.now(); if(__now-__lastFrame<26) return; __lastFrame=__now;
+  /* v1.9.40：手机端大幅降低频谱负载，把主线程/GPU 让给音频播放。
+     · 手机 25fps（电台 6fps，直播本来就没有真实频谱数据，只是装饰动画）；
+     · 手机端关闭 Canvas 阴影（shadowBlur 在移动 WebView 软件光栅下极贵，霓虹 26 根柱×每帧 26 次模糊）；
+     · 画布像素预算减半并封顶 1.5 倍，减少填充率。 */
+  const mob=(typeof isMobile!=='undefined')&&!!isMobile;
+  const trNow=(typeof currentPl==='function'&&currentPl()&&state.track>=0)?currentPl().tracks[state.track]:null;
+  const radioNow=!!(trNow&&trNow.kind==='radio');
+  const gap=mob?(radioNow?150:40):26;
+  const __now=performance.now(); if(__now-__lastFrame<gap) return; __lastFrame=__now;
+  const SB8=mob?0:8, SB10=mob?0:10, SB6=mob?0:6, SB5=mob?0:5;
   const c=$('eqCanvas'); if(!c) return;
   const ctx=c.getContext('2d');
   const W=c.clientWidth, H=c.clientHeight;
@@ -25,6 +34,7 @@ function drawSpectrum(){
   const dpr=(function(){
     const raw=window.devicePixelRatio||1, area=W*H;
     if(area<=0) return Math.min(raw,2);
+    if(mob) return Math.max(1,Math.min(raw,1.5,Math.sqrt(220000/Math.max(area,1))));
     const fit=Math.sqrt(450000/area);          /* ≈1.5x@1280×158 的老预算，向下兼容 */
     return Math.max(1,Math.min(raw,fit));
   })();
@@ -68,7 +78,7 @@ function drawSpectrum(){
       g.addColorStop(0,'hsla('+hue+',100%,34%,.95)');
       g.addColorStop(.65,'hsla('+hue+',100%,58%,.98)');
       g.addColorStop(1,'hsla('+((hue+45)%360)+',100%,74%,1)');
-      ctx.fillStyle=g; ctx.shadowColor='hsla('+hue+',100%,60%,.9)'; ctx.shadowBlur=8;
+      ctx.fillStyle=g; ctx.shadowColor='hsla('+hue+',100%,60%,.9)'; ctx.shadowBlur=SB8;
       ctx.fillRect(x,H-h,w,h);
       ctx.shadowBlur=0;
       const pk=PEAKS[i]=Math.max(v,PEAKS[i]*0.972);
@@ -105,7 +115,7 @@ function drawSpectrum(){
         else { const w1=Math.sin(seg*Math.PI*3+ph), w2=Math.sin(seg*Math.PI*5-ph*1.3); y=H/2+(w1*0.7+w2*0.3)*H*0.27*pulse*Math.sin(ph*1.6)+(l-1.5)*3; }
         x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
       }
-      ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=10; ctx.stroke();
+      ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=SB10; ctx.stroke();
     }
     ctx.shadowBlur=0; ctx.globalCompositeOperation='source-over'; return;
   }
@@ -117,7 +127,7 @@ function drawSpectrum(){
       ctx.strokeStyle=sp1; ctx.lineWidth=1.4; ctx.globalAlpha=.75; ctx.beginPath();
       const nn=useW.length;
       for(let k=0;k<=nn;k+=3){ const ang=k/nn*Math.PI*2-Math.PI/2+base; const r=R+(useW[Math.min(nn-1,k)]/128-1)*(R*0.42); const x=cx+Math.cos(ang)*r, y=cy+Math.sin(ang)*r; k===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
-      ctx.closePath(); ctx.shadowColor=sp1; ctx.shadowBlur=6; ctx.stroke(); ctx.shadowBlur=0; ctx.globalAlpha=1;
+      ctx.closePath(); ctx.shadowColor=sp1; ctx.shadowBlur=SB6; ctx.stroke(); ctx.shadowBlur=0; ctx.globalAlpha=1;
     } else {
       ctx.strokeStyle=sp1; ctx.lineWidth=1; ctx.globalAlpha=.4;
       ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
@@ -189,7 +199,7 @@ function drawSpectrum(){
       const hue=b/(bands-1)*55;
       const light=(38+(b/bands)*38)|0;
       ctx.fillStyle='hsla('+hue+',100%,'+light+'%,.95)';
-      ctx.shadowColor='hsla('+hue+',100%,55%,.8)'; ctx.shadowBlur=5;
+      ctx.shadowColor='hsla('+hue+',100%,55%,.8)'; ctx.shadowBlur=SB5;
       const y=H-(b+1)*bh+0.6;
       ctx.beginPath();
       for(let k=0;k<set.length;k++) ctx.rect(set[k]*bw+bw*0.15, y, cw, chh);
@@ -240,7 +250,7 @@ function drawSpectrum(){
     const v=hasDS?specAt(useF,n,i):idle(i,0.55);
     const h=Math.max(3,v*(H-3));
     const hue=hueAt(t,i,n);
-    ctx.fillStyle='hsla('+hue+',100%,60%,.95)'; ctx.shadowColor='hsla('+hue+',100%,60%,.9)'; ctx.shadowBlur=8;
+    ctx.fillStyle='hsla('+hue+',100%,60%,.95)'; ctx.shadowColor='hsla('+hue+',100%,60%,.9)'; ctx.shadowBlur=SB8;
     ctx.fillRect(i*bw+bw*0.14,H-h,bw*0.72,h); ctx.shadowBlur=0;
   }
 }

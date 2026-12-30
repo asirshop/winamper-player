@@ -352,7 +352,7 @@ function playRadio(x){
   try{ $('radioMask').classList.remove('show'); }catch(e){}
   toast('正在播放电台：'+x.name);
   try{ renderPlSwitch(); }catch(e){}
-  loadTrack(idx);                               /* loadTrack 内部会 renderPl/updateDisplay */
+  loadTrack(idx, true);                         /* v1.9.40：用户点台=从头开始（重置线路选择/降码率状态） */
 }
 
 /* 语言切换后重绘电台标签与列表（动态文本 i18n 不会自动覆盖） */

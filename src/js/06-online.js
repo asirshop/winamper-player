@@ -522,7 +522,15 @@ function startOnline(url, tr){
   }
   /* v1.9.19 电台：直播流永不结束，不缓存（否则 primeBlob 会无限下载整条流）。
      直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
-  if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobReady=null; cacheUrl=''; blobTarget=''; return; }
+  if(tr&&tr.kind==='radio'){
+    cancelPrefetch(); blobReady=null; cacheUrl=''; blobTarget='';
+    /* v1.9.40：电台直播独占播放 —— 释放其它 audio 元素占用的解码器，并挂起 Web Audio
+       渲染线程（audioB 原生输出根本不经过音频图，挂起不影响出声），把手机有限的
+       CPU/音频管线让给直播流，减少卡顿。切回歌曲时 play() 会自动 resume。 */
+    try{ [audio,audioO].forEach(function(x){ if(x&&x!==audioB&&x.getAttribute('src')){ x.pause(); x.removeAttribute('src'); x.load(); } }); }catch(e){}
+    try{ if(actx&&actx.state==='running') actx.suspend(); }catch(e){}
+    return;
+  }
   primeBlob(url, tr);
 }
 /* ---- 电台多线路自动切换（v1.9.37）----
@@ -542,7 +550,7 @@ function startRadioTrack(tr, resetIdx){
   const list=radioCandidates(tr);
   if(!list.length) return false;
   if(resetIdx||tr.__radioIdx==null||tr.__radioIdx<0||tr.__radioIdx>=list.length) tr.__radioIdx=0;
-  if(resetIdx){ tr.__radioFails=0; tr.__radioStarted=false; }
+  if(resetIdx){ tr.__radioFails=0; tr.__radioStarted=false; tr.__radioReconnects=0; tr.__radioBufHits=0; tr.__radioLow=false; }
   const u=list[tr.__radioIdx];
   tr.__radioCur=u;
   const seq=++radioSeq; tr.__radioSeq=seq;
@@ -578,8 +586,39 @@ function radioFailover(tr, reason){
     try{ state.playing=false; setIcon(false); updateDisplay(); toast('电台「'+(tr.name||'')+'」的线路暂时连不上，可能被当前网络屏蔽，换一个台试试','err'); }catch(e){}
     return;
   }
-  tr.__radioIdx=((tr.__radioIdx||0)+1)%list.length;
+  tr.__radioIdx=((tr.__radioIdx||0)+1)%list.length; tr.__radioReconnects=0;
   try{ toast('「'+(tr.name||'电台')+'」线路不稳，自动切换备用线路（'+(tr.__radioIdx+1)+'/'+list.length+'）…','warn'); }catch(e){}
+  startRadioTrack(tr,false);
+  try{ if(state.playing) play(); }catch(e){}
+}
+/* v1.9.40：手机网络抖动时，同线路原位重连比换备用线路更快恢复；
+   若重连两次仍卡，才交给 radioFailover 切线路。 */
+function radioReconnect(tr){
+  if(!tr||tr.kind!=='radio') return;
+  tr.__radioReconnects=(tr.__radioReconnects||0)+1;
+  try{ toast('「'+(tr.name||'电台')+'」缓冲中断，正在重连…','warn'); }catch(e){}
+  try{ audioB.removeAttribute('src'); }catch(e){}   /* 清掉旧 src，确保 startOnline 重新发起请求 */
+  startRadioTrack(tr,false);
+  try{ if(state.playing) play(); }catch(e){}
+}
+/* v1.9.40：直播流频繁欠载（waiting）时自动降到 24k 线路 —— 手机网络带宽/抖动撑不住 64k 时
+   低码率更容易连续出声。起播阶段与 30 秒窗口外不计数，避免误降。 */
+function radioBufHit(el){
+  const pl=currentPl(); const tr=(pl&&state.track>=0)?pl.tracks[state.track]:null;
+  if(!tr||tr.kind!=='radio'||el!==audioB||!state.playing) return;
+  if(!tr.__radioStarted) return;
+  const now=Date.now();
+  if(now-(tr.__radioBufAt||0)>30000) tr.__radioBufHits=0;
+  tr.__radioBufAt=now;
+  tr.__radioBufHits=(tr.__radioBufHits||0)+1;
+  if(tr.__radioBufHits<4||tr.__radioLow) return;
+  const list=radioCandidates(tr);
+  let lowIdx=-1;
+  for(let i=0;i<list.length;i++){ if(/\/24k\./.test(list[i])){ lowIdx=i; break; } }
+  if(lowIdx<0||lowIdx===tr.__radioIdx) return;
+  tr.__radioLow=true; tr.__radioBufHits=0;
+  try{ toast('网络不稳，已切到低码率线路继续播放','warn'); }catch(e){}
+  tr.__radioIdx=lowIdx;
   startRadioTrack(tr,false);
   try{ if(state.playing) play(); }catch(e){}
 }
@@ -620,7 +659,7 @@ async function loadTrack(idx, userPick){
     /* v1.9.19 网络电台：直播流直接出声，跳过缓存/按名搜索/接口换链/歌词匹配。
        时长设为 0 —— 进度条显示「直播」而不是 0:00 / 拖动条。 */
     try{ state.dur=0; state.cur=0; $('totTime').textContent='直播'; $('curTime').textContent='● LIVE'; }catch(e){}
-    startRadioTrack(tr, idx!==prevIdx);
+    startRadioTrack(tr, idx!==prevIdx || !!userPick);
     setLrc(null); followCurrentPage(); pushRecent(tr); updateDisplay(); renderPl();
     play(); applyVolume(true); watchVolume();
     return;
@@ -893,7 +932,7 @@ function maybePrefetch(){
   }
 }
 function bindAudio(el){
-  el.addEventListener('waiting',function(){ if(el!==activeEl) return; setBuffering(true); });
+  el.addEventListener('waiting',function(){ if(el!==activeEl) return; setBuffering(true); try{ if(typeof radioBufHit==='function') radioBufHit(el); }catch(e){} });
   el.addEventListener('stalled',function(){ if(el!==activeEl) return; setBuffering(true); });
   el.addEventListener('playing',function(){ if(el!==activeEl) return; setBuffering(false); });
   el.addEventListener('canplay',function(){ if(el!==activeEl) return; setBuffering(false); });

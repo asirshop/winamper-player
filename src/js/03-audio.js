@@ -332,6 +332,9 @@ function silentGuard(){
   try{
     if(!state.playing){ __guardZero=0; __guardCtxOut=0; __guardLastT=-1; return; }
     const el=activeEl;
+    /* v1.9.40：audioB（电台直播/网络流）原生输出、不走 Web Audio，跟上下文状态无关；
+       电台播放期间上下文是故意挂起的，这里不能每 1.5 秒又把它拉起来。 */
+    if(el===audioB){ __guardZero=0; __guardCtxOut=0; __guardLastT=-1; return; }
     if(!el||!el.src){ __guardZero=0; __guardLastT=-1; return; }
     /* 1) 上下文没在跑：头号原因，持续拉回（一次失败下一轮还会再试） */
     if(actx&&actx.state!=='running'){

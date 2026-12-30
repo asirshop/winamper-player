@@ -1,6 +1,6 @@
 {
-  "version": "1.9.39",
-  "code": 130,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.39/winamper-gold-v1.9.39.apk",
-  "notes": ["修复电台一直缓冲中/反复提示线路不稳：直播流改为直连不再走代理，慢启动不再被误判换线，桌面本地服务多线程并去掉流式转发30秒总超时"]
+  "version": "1.9.40",
+  "code": 131,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.40/winamper-gold-v1.9.40.apk",
+  "notes": ["手机端电台更流畅：频谱在手机降帧/去阴影/降分辨率，把资源让给音频；卡顿先同线路重连再换线路；频繁缓冲自动降到24k低码率线路"]
 }

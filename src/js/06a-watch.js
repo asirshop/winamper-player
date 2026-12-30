@@ -38,10 +38,13 @@ setInterval(function(){
          表现成「一直缓冲中 + 不停提示线路不稳」，而蜻蜓官方 App 多等几秒就能播。 */
       if(advanced && t>0.05){ _rtr.__radioStarted=true; _rtr.__radioFails=0; }
       if(_rtr.__radioStarted){
-        if(advanced) __radioStall=0; else __radioStall++;
-        if(__radioStall>=20&&typeof radioFailover==='function'){
+        /* v1.9.40：手机网络瞬断常见，5.6 秒无进展先同线路重连（两次无效再换线路），
+           比直接切备用线路恢复更快、也不会因为换线路又抖一次。 */
+        if(advanced){ __radioStall=0; _rtr.__radioReconnects=0; } else __radioStall++;
+        if(__radioStall>=8&&typeof radioFailover==='function'){
           __radioStall=0;
-          radioFailover(_rtr,'stall');
+          if((_rtr.__radioReconnects||0)<2&&typeof radioReconnect==='function') radioReconnect(_rtr);
+          else radioFailover(_rtr,'stall');
           return;
         }
       }else __radioStall=0;
