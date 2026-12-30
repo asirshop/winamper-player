@@ -1,6 +1,6 @@
 {
-  "version": "1.9.37",
-  "code": 128,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.37/winamper-gold-v1.9.37.apk",
-  "notes": ["电台大扩容：接入蜻蜓FM 13类热门台（内置120+/在线280+），每条流带3条备用线路自动切换，弹窗支持搜索"]
+  "version": "1.9.38",
+  "code": 129,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.38/winamper-gold-v1.9.38.apk",
+  "notes": ["补齐蜻蜓FM「网络台」分类：新增两广之声/怀集音乐之声/清晨音乐台/AsiaFM系列等45个互联网电台，独立成组；修复刷新清单会冲掉网络台的问题"]
 }

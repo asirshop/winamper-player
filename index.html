@@ -1588,7 +1588,7 @@ body.maxing .top-nav { display: none; }   /* 全屏时右上角那两颗按钮�
       <input id="radioSearch" type="search" autocomplete="off" placeholder="搜索电台名（如：北京 / 音乐 / 交通 / 新闻）" style="width:100%;box-sizing:border-box;margin:2px 0 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--line,#2a3550);background:var(--card,#141b2b);color:var(--txt);font-size:12px;outline:none">
       <div class="chart-tabs" id="radioTabs"></div>
       <div class="chart-list" id="radioList"></div>
-      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。蜻蜓 FM 热门台按分类收录（内置 120+ 个、在线清单 280+ 个），每个台带多条备用线路，连不上或中途卡住会自动切换；断网时用内置电台。</p>
+      <p class="chart-hint">电台是直播音频流：点一下直接播放，频谱会随节奏跳动；不缓存、没有进度条（直播无法拖动）。电台统一收在「网络电台」歌单里，和歌曲分开。蜻蜓 FM 热门台按分类收录，含「网络台」专区（如两广之声、AsiaFM 系列、清晨音乐台；内置 160+ 个、在线清单 330+ 个），每个台带多条备用线路，连不上或中途卡住会自动切换；断网时用内置电台。</p>
     </div>
   </div>
 </div>
@@ -5735,9 +5735,13 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.37';
-const APP_CODE = 128;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.38';
+const APP_CODE = 129;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.38', code:129, date:'2026-12-30', notes:[
+    '补齐蜻蜓 FM「网络台」分类：接入两广之声音乐台、怀集音乐之声、清晨音乐台、AsiaFM 亚洲系列、动听音乐台、星河音乐、云梦音乐台等 45 个互联网电台，单独成「网络台」分组，内置兜底与在线清单同步收录。',
+    '修复点「刷新清单」会把网络台等非分类接口里的台冲掉的问题：实时目录合并时现在会保留旧清单中未出现的台（按台 ID 与台名判重）。'
+  ]},
   { v:'1.9.37', code:128, date:'2026-12-30', notes:[
     '电台大扩容：接入蜻蜓 FM 公开目录，按音乐/资讯/交通/经济/文艺/都市/体育/双语/综合/生活/旅游/曲艺/方言 13 个分类收录热门前 30 名，内置 120+ 个、在线清单 280+ 个电台；点「刷新清单」还会合并蜻蜓实时目录，不用等发版就能看到新台。',
     '电台信号增强：每个蜻蜓台内置 3 个官方线路 + 24k 降码率兜底，某条线路连不上、10 秒起不来或播放中途卡住约 8 秒，都会自动切到下一条线路继续播，不再直接停在「播放失败」。',
@@ -9291,6 +9295,51 @@ window.__wm={
 var RADIO_FEED='https://gitee.com/api/v5/repos/siwey/winamper-player/contents/radios.json';
 /* 内置兜底电台（v1.9.31：清单拉不到时用，40 个 HTTPS MP3/AAC 直链，分散多家服务商） */
 var RADIO_BUILTIN=[
+  {"name": "两广之声音乐台", "url": "https://lhttp.qtfm.cn/live/20500149/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500149/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500149/64k.mp3", "https://lhttp.qtfm.cn/live/20500149/24k.mp3"]},
+  {"name": "怀集音乐之声", "url": "https://lhttp.qtfm.cn/live/4804/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/4804/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4804/64k.mp3", "https://lhttp.qtfm.cn/live/4804/24k.mp3"]},
+  {"name": "清晨音乐台", "url": "https://lhttp.qtfm.cn/live/4915/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/4915/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4915/64k.mp3", "https://lhttp.qtfm.cn/live/4915/24k.mp3"]},
+  {"name": "AsiaFM 亚洲粤语台", "url": "https://lhttp.qtfm.cn/live/15318569/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/15318569/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318569/64k.mp3", "https://lhttp.qtfm.cn/live/15318569/24k.mp3"]},
+  {"name": "国际新闻", "url": "https://lhttp.qtfm.cn/live/20500172/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500172/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500172/64k.mp3", "https://lhttp.qtfm.cn/live/20500172/24k.mp3"]},
+  {"name": "顺德音乐之声", "url": "https://lhttp.qtfm.cn/live/20500150/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500150/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500150/64k.mp3", "https://lhttp.qtfm.cn/live/20500150/24k.mp3"]},
+  {"name": "动听音乐台", "url": "https://lhttp.qtfm.cn/live/5022107/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5022107/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5022107/64k.mp3", "https://lhttp.qtfm.cn/live/5022107/24k.mp3"]},
+  {"name": "AsiaFM HD音乐台", "url": "https://lhttp.qtfm.cn/live/15318341/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/15318341/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318341/64k.mp3", "https://lhttp.qtfm.cn/live/15318341/24k.mp3"]},
+  {"name": "星河音乐", "url": "https://lhttp.qtfm.cn/live/20210755/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20210755/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20210755/64k.mp3", "https://lhttp.qtfm.cn/live/20210755/24k.mp3"]},
+  {"name": "AsiaFM 亚洲经典台", "url": "https://lhttp.qtfm.cn/live/5021912/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5021912/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5021912/64k.mp3", "https://lhttp.qtfm.cn/live/5021912/24k.mp3"]},
+  {"name": "云梦音乐台", "url": "https://lhttp.qtfm.cn/live/20500187/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500187/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500187/64k.mp3", "https://lhttp.qtfm.cn/live/20500187/24k.mp3"]},
+  {"name": "AsiaFM 亚洲天空台", "url": "https://lhttp.qtfm.cn/live/20071/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20071/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20071/64k.mp3", "https://lhttp.qtfm.cn/live/20071/24k.mp3"]},
+  {"name": "新闻听天下", "url": "https://lhttp.qtfm.cn/live/20500169/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500169/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500169/64k.mp3", "https://lhttp.qtfm.cn/live/20500169/24k.mp3"]},
+  {"name": "AsiaFM 亚洲音乐台", "url": "https://lhttp.qtfm.cn/live/5022405/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5022405/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5022405/64k.mp3", "https://lhttp.qtfm.cn/live/5022405/24k.mp3"]},
+  {"name": "海上财经", "url": "https://lhttp.qtfm.cn/live/20500170/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500170/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500170/64k.mp3", "https://lhttp.qtfm.cn/live/20500170/24k.mp3"]},
+  {"name": "AsiaFM 亚洲热歌台", "url": "https://lhttp.qtfm.cn/live/20500208/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500208/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500208/64k.mp3", "https://lhttp.qtfm.cn/live/20500208/24k.mp3"]},
+  {"name": "891线上音乐台", "url": "https://lhttp.qtfm.cn/live/20500215/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500215/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500215/64k.mp3", "https://lhttp.qtfm.cn/live/20500215/24k.mp3"]},
+  {"name": "湾区音乐台", "url": "https://lhttp.qtfm.cn/live/20500163/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500163/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500163/64k.mp3", "https://lhttp.qtfm.cn/live/20500163/24k.mp3"]},
+  {"name": "CityFM城市音乐台", "url": "https://lhttp.qtfm.cn/live/20500153/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500153/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500153/64k.mp3", "https://lhttp.qtfm.cn/live/20500153/24k.mp3"]},
+  {"name": "体坛速听", "url": "https://lhttp.qtfm.cn/live/20500171/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500171/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500171/64k.mp3", "https://lhttp.qtfm.cn/live/20500171/24k.mp3"]},
+  {"name": "西江之声", "url": "https://lhttp.qtfm.cn/live/5022379/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5022379/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5022379/64k.mp3", "https://lhttp.qtfm.cn/live/5022379/24k.mp3"]},
+  {"name": "中国校园之声", "url": "https://lhttp.qtfm.cn/live/20091/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20091/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20091/64k.mp3", "https://lhttp.qtfm.cn/live/20091/24k.mp3"]},
+  {"name": "阿基米德故事会", "url": "https://lhttp.qtfm.cn/live/20500182/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500182/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500182/64k.mp3", "https://lhttp.qtfm.cn/live/20500182/24k.mp3"]},
+  {"name": "郁南音乐台", "url": "https://lhttp.qtfm.cn/live/20026/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20026/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20026/64k.mp3", "https://lhttp.qtfm.cn/live/20026/24k.mp3"]},
+  {"name": "听·越剧", "url": "https://lhttp.qtfm.cn/live/20500178/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500178/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500178/64k.mp3", "https://lhttp.qtfm.cn/live/20500178/24k.mp3"]},
+  {"name": "古典音乐厅", "url": "https://lhttp.qtfm.cn/live/20500181/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500181/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500181/64k.mp3", "https://lhttp.qtfm.cn/live/20500181/24k.mp3"]},
+  {"name": "中国交通网络应急广播", "url": "https://lhttp.qtfm.cn/live/20212320/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20212320/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20212320/64k.mp3", "https://lhttp.qtfm.cn/live/20212320/24k.mp3"]},
+  {"name": "科技情报站", "url": "https://lhttp.qtfm.cn/live/20500175/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500175/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500175/64k.mp3", "https://lhttp.qtfm.cn/live/20500175/24k.mp3"]},
+  {"name": "乐享音乐", "url": "https://lhttp.qtfm.cn/live/4913/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/4913/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4913/64k.mp3", "https://lhttp.qtfm.cn/live/4913/24k.mp3"]},
+  {"name": "Radio Impetus 心动电台", "url": "https://lhttp.qtfm.cn/live/20500161/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500161/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500161/64k.mp3", "https://lhttp.qtfm.cn/live/20500161/24k.mp3"]},
+  {"name": "听梦想FM", "url": "https://lhttp.qtfm.cn/live/4917/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/4917/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4917/64k.mp3", "https://lhttp.qtfm.cn/live/4917/24k.mp3"]},
+  {"name": "健康电台", "url": "https://lhttp.qtfm.cn/live/20500232/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500232/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500232/64k.mp3", "https://lhttp.qtfm.cn/live/20500232/24k.mp3"]},
+  {"name": "卷卷猫电台", "url": "https://lhttp.qtfm.cn/live/20500038/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500038/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500038/64k.mp3", "https://lhttp.qtfm.cn/live/20500038/24k.mp3"]},
+  {"name": "520电台-520星恋情感电台", "url": "https://lhttp.qtfm.cn/live/15318191/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/15318191/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318191/64k.mp3", "https://lhttp.qtfm.cn/live/15318191/24k.mp3"]},
+  {"name": "Tiktok网络电台", "url": "https://lhttp.qtfm.cn/live/5062/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5062/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5062/64k.mp3", "https://lhttp.qtfm.cn/live/5062/24k.mp3"]},
+  {"name": "上海天气台", "url": "https://lhttp.qtfm.cn/live/20500176/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500176/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500176/64k.mp3", "https://lhttp.qtfm.cn/live/20500176/24k.mp3"]},
+  {"name": "萤火虫网络电台", "url": "https://lhttp.qtfm.cn/live/4998/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/4998/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4998/64k.mp3", "https://lhttp.qtfm.cn/live/4998/24k.mp3"]},
+  {"name": "声音控电台", "url": "https://lhttp.qtfm.cn/live/15318519/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/15318519/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318519/64k.mp3", "https://lhttp.qtfm.cn/live/15318519/24k.mp3"]},
+  {"name": "麻辣966", "url": "https://lhttp.qtfm.cn/live/20212393/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20212393/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20212393/64k.mp3", "https://lhttp.qtfm.cn/live/20212393/24k.mp3"]},
+  {"name": "鱼佬音乐坊", "url": "https://lhttp.qtfm.cn/live/20500158/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500158/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500158/64k.mp3", "https://lhttp.qtfm.cn/live/20500158/24k.mp3"]},
+  {"name": "海浪电台", "url": "https://lhttp.qtfm.cn/live/20500180/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500180/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500180/64k.mp3", "https://lhttp.qtfm.cn/live/20500180/24k.mp3"]},
+  {"name": "自强之声", "url": "https://lhttp.qtfm.cn/live/5021905/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5021905/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5021905/64k.mp3", "https://lhttp.qtfm.cn/live/5021905/24k.mp3"]},
+  {"name": "芒果5G（原和鸣）", "url": "https://lhttp.qtfm.cn/live/20211693/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20211693/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20211693/64k.mp3", "https://lhttp.qtfm.cn/live/20211693/24k.mp3"]},
+  {"name": "自强健康", "url": "https://lhttp.qtfm.cn/live/5022491/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/5022491/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5022491/64k.mp3", "https://lhttp.qtfm.cn/live/5022491/24k.mp3"]},
+  {"name": "晋小爱公益之声", "url": "https://lhttp.qtfm.cn/live/20500021/64k.mp3", "group": "网络台", "alt": ["https://lhttp.qingting.fm/live/20500021/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500021/64k.mp3", "https://lhttp.qtfm.cn/live/20500021/24k.mp3"]},
   {"name": "河北新闻广播", "url": "https://lhttp.qtfm.cn/live/1644/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/1644/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1644/64k.mp3", "https://lhttp.qtfm.cn/live/1644/24k.mp3"]},
   {"name": "北京新闻广播", "url": "https://lhttp.qtfm.cn/live/339/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/339/64k.mp3", "https://lhttp-hw.qtfm.cn/live/339/64k.mp3", "https://lhttp.qtfm.cn/live/339/24k.mp3"]},
   {"name": "江苏新闻广播", "url": "https://lhttp.qtfm.cn/live/4944/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/4944/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4944/64k.mp3", "https://lhttp.qtfm.cn/live/4944/24k.mp3"]},
@@ -9301,16 +9350,16 @@ var RADIO_BUILTIN=[
   {"name": "广州新闻电台", "url": "https://lhttp.qtfm.cn/live/4848/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/4848/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4848/64k.mp3", "https://lhttp.qtfm.cn/live/4848/24k.mp3"]},
   {"name": "吉林新闻综合广播", "url": "https://lhttp.qtfm.cn/live/4953/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/4953/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4953/64k.mp3", "https://lhttp.qtfm.cn/live/4953/24k.mp3"]},
   {"name": "湖北之声", "url": "https://lhttp.qtfm.cn/live/1303/64k.mp3", "group": "资讯", "alt": ["https://lhttp.qingting.fm/live/1303/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1303/64k.mp3", "https://lhttp.qtfm.cn/live/1303/24k.mp3"]},
-  {"name": "两广之声音乐台", "url": "https://lhttp.qtfm.cn/live/20500149/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/20500149/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500149/64k.mp3", "https://lhttp.qtfm.cn/live/20500149/24k.mp3"]},
-  {"name": "怀集音乐之声", "url": "https://lhttp.qtfm.cn/live/4804/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/4804/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4804/64k.mp3", "https://lhttp.qtfm.cn/live/4804/24k.mp3"]},
   {"name": "河北音乐广播", "url": "https://lhttp.qtfm.cn/live/1649/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/1649/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1649/64k.mp3", "https://lhttp.qtfm.cn/live/1649/24k.mp3"]},
-  {"name": "清晨音乐台", "url": "https://lhttp.qtfm.cn/live/4915/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/4915/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4915/64k.mp3", "https://lhttp.qtfm.cn/live/4915/24k.mp3"]},
   {"name": "江苏经典流行音乐", "url": "https://lhttp.qtfm.cn/live/4938/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/4938/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4938/64k.mp3", "https://lhttp.qtfm.cn/live/4938/24k.mp3"]},
   {"name": "广东音乐之声", "url": "https://lhttp.qtfm.cn/live/1260/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/1260/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1260/64k.mp3", "https://lhttp.qtfm.cn/live/1260/24k.mp3"]},
   {"name": "上海流行音乐LoveRadio", "url": "https://lhttp.qtfm.cn/live/273/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/273/64k.mp3", "https://lhttp-hw.qtfm.cn/live/273/64k.mp3", "https://lhttp.qtfm.cn/live/273/24k.mp3"]},
-  {"name": "AsiaFM 亚洲粤语台", "url": "https://lhttp.qtfm.cn/live/15318569/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/15318569/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318569/64k.mp3", "https://lhttp.qtfm.cn/live/15318569/24k.mp3"]},
   {"name": "哈尔滨音乐广播", "url": "https://lhttp.qtfm.cn/live/839/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/839/64k.mp3", "https://lhttp-hw.qtfm.cn/live/839/64k.mp3", "https://lhttp.qtfm.cn/live/839/24k.mp3"]},
   {"name": "苏州音乐广播", "url": "https://lhttp.qtfm.cn/live/2803/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/2803/64k.mp3", "https://lhttp-hw.qtfm.cn/live/2803/64k.mp3", "https://lhttp.qtfm.cn/live/2803/24k.mp3"]},
+  {"name": "上海动感101", "url": "https://lhttp.qtfm.cn/live/274/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/274/64k.mp3", "https://lhttp-hw.qtfm.cn/live/274/64k.mp3", "https://lhttp.qtfm.cn/live/274/24k.mp3"]},
+  {"name": "959年代音乐怀旧好声音", "url": "https://lhttp.qtfm.cn/live/5021381/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/5021381/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5021381/64k.mp3", "https://lhttp.qtfm.cn/live/5021381/24k.mp3"]},
+  {"name": "南京音乐广播", "url": "https://lhttp.qtfm.cn/live/4963/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/4963/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4963/64k.mp3", "https://lhttp.qtfm.cn/live/4963/24k.mp3"]},
+  {"name": "山西音乐广播", "url": "https://lhttp.qtfm.cn/live/4932/64k.mp3", "group": "音乐", "alt": ["https://lhttp.qingting.fm/live/4932/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4932/64k.mp3", "https://lhttp.qtfm.cn/live/4932/24k.mp3"]},
   {"name": "北京交通广播", "url": "https://lhttp.qtfm.cn/live/336/64k.mp3", "group": "交通", "alt": ["https://lhttp.qingting.fm/live/336/64k.mp3", "https://lhttp-hw.qtfm.cn/live/336/64k.mp3", "https://lhttp.qtfm.cn/live/336/24k.mp3"]},
   {"name": "河北交通广播", "url": "https://lhttp.qtfm.cn/live/1646/64k.mp3", "group": "交通", "alt": ["https://lhttp.qingting.fm/live/1646/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1646/64k.mp3", "https://lhttp.qtfm.cn/live/1646/24k.mp3"]},
   {"name": "广东交通之声", "url": "https://lhttp.qtfm.cn/live/1262/64k.mp3", "group": "交通", "alt": ["https://lhttp.qingting.fm/live/1262/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1262/64k.mp3", "https://lhttp.qtfm.cn/live/1262/24k.mp3"]},
@@ -9353,11 +9402,9 @@ var RADIO_BUILTIN=[
   {"name": "东阳城市广播", "url": "https://lhttp.qtfm.cn/live/21181/64k.mp3", "group": "都市", "alt": ["https://lhttp.qingting.fm/live/21181/64k.mp3", "https://lhttp-hw.qtfm.cn/live/21181/64k.mp3", "https://lhttp.qtfm.cn/live/21181/24k.mp3"]},
   {"name": "大连体育广播", "url": "https://lhttp.qtfm.cn/live/1085/64k.mp3", "group": "体育", "alt": ["https://lhttp.qingting.fm/live/1085/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1085/64k.mp3", "https://lhttp.qtfm.cn/live/1085/24k.mp3"]},
   {"name": "广东广播电视台文体广播", "url": "https://lhttp.qtfm.cn/live/471/64k.mp3", "group": "体育", "alt": ["https://lhttp.qingting.fm/live/471/64k.mp3", "https://lhttp-hw.qtfm.cn/live/471/64k.mp3", "https://lhttp.qtfm.cn/live/471/24k.mp3"]},
-  {"name": "体坛速听", "url": "https://lhttp.qtfm.cn/live/20500171/64k.mp3", "group": "体育", "alt": ["https://lhttp.qingting.fm/live/20500171/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500171/64k.mp3", "https://lhttp.qtfm.cn/live/20500171/24k.mp3"]},
   {"name": "欧美音乐88.7", "url": "https://lhttp.qtfm.cn/live/15318703/64k.mp3", "group": "双语", "alt": ["https://lhttp.qingting.fm/live/15318703/64k.mp3", "https://lhttp-hw.qtfm.cn/live/15318703/64k.mp3", "https://lhttp.qtfm.cn/live/15318703/24k.mp3"]},
   {"name": "广东城市之声", "url": "https://lhttp.qtfm.cn/live/469/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/469/64k.mp3", "https://lhttp-hw.qtfm.cn/live/469/64k.mp3", "https://lhttp.qtfm.cn/live/469/24k.mp3"]},
   {"name": "鹤山电台", "url": "https://lhttp.qtfm.cn/live/1286/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/1286/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1286/64k.mp3", "https://lhttp.qtfm.cn/live/1286/24k.mp3"]},
-  {"name": "国际新闻", "url": "https://lhttp.qtfm.cn/live/20500172/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/20500172/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500172/64k.mp3", "https://lhttp.qtfm.cn/live/20500172/24k.mp3"]},
   {"name": "中山电台快乐888", "url": "https://lhttp.qtfm.cn/live/1278/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/1278/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1278/64k.mp3", "https://lhttp.qtfm.cn/live/1278/24k.mp3"]},
   {"name": "西湖之声", "url": "https://lhttp.qtfm.cn/live/1163/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/1163/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1163/64k.mp3", "https://lhttp.qtfm.cn/live/1163/24k.mp3"]},
   {"name": "吉林资讯广播", "url": "https://lhttp.qtfm.cn/live/3978/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/3978/64k.mp3", "https://lhttp-hw.qtfm.cn/live/3978/64k.mp3", "https://lhttp.qtfm.cn/live/3978/24k.mp3"]},
@@ -9365,6 +9412,7 @@ var RADIO_BUILTIN=[
   {"name": "广州GZFM88.0", "url": "https://lhttp.qtfm.cn/live/20194/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/20194/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20194/64k.mp3", "https://lhttp.qtfm.cn/live/20194/24k.mp3"]},
   {"name": "新疆新闻广播FM96.1", "url": "https://lhttp.qtfm.cn/live/1902/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/1902/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1902/64k.mp3", "https://lhttp.qtfm.cn/live/1902/24k.mp3"]},
   {"name": "山西综合广播FM904", "url": "https://lhttp.qtfm.cn/live/20491/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/20491/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20491/64k.mp3", "https://lhttp.qtfm.cn/live/20491/24k.mp3"]},
+  {"name": "花都广播电台", "url": "https://lhttp.qtfm.cn/live/1263/64k.mp3", "group": "综合", "alt": ["https://lhttp.qingting.fm/live/1263/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1263/64k.mp3", "https://lhttp.qtfm.cn/live/1263/24k.mp3"]},
   {"name": "浙江FM99.6", "url": "https://lhttp.qtfm.cn/live/4521/64k.mp3", "group": "生活", "alt": ["https://lhttp.qingting.fm/live/4521/64k.mp3", "https://lhttp-hw.qtfm.cn/live/4521/64k.mp3", "https://lhttp.qtfm.cn/live/4521/24k.mp3"]},
   {"name": "广东南方生活广播", "url": "https://lhttp.qtfm.cn/live/468/64k.mp3", "group": "生活", "alt": ["https://lhttp.qingting.fm/live/468/64k.mp3", "https://lhttp-hw.qtfm.cn/live/468/64k.mp3", "https://lhttp.qtfm.cn/live/468/24k.mp3"]},
   {"name": "沈阳生活广播", "url": "https://lhttp.qtfm.cn/live/1102/64k.mp3", "group": "生活", "alt": ["https://lhttp.qingting.fm/live/1102/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1102/64k.mp3", "https://lhttp.qtfm.cn/live/1102/24k.mp3"]},
@@ -9389,7 +9437,6 @@ var RADIO_BUILTIN=[
   {"name": "上海戏曲广播", "url": "https://lhttp.qtfm.cn/live/269/64k.mp3", "group": "曲艺故事", "alt": ["https://lhttp.qingting.fm/live/269/64k.mp3", "https://lhttp-hw.qtfm.cn/live/269/64k.mp3", "https://lhttp.qtfm.cn/live/269/24k.mp3"]},
   {"name": "安徽戏曲广播", "url": "https://lhttp.qtfm.cn/live/1952/64k.mp3", "group": "曲艺故事", "alt": ["https://lhttp.qingting.fm/live/1952/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1952/64k.mp3", "https://lhttp.qtfm.cn/live/1952/24k.mp3"]},
   {"name": "苏州戏曲广播", "url": "https://lhttp.qtfm.cn/live/20211622/64k.mp3", "group": "曲艺故事", "alt": ["https://lhttp.qingting.fm/live/20211622/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20211622/64k.mp3", "https://lhttp.qtfm.cn/live/20211622/24k.mp3"]},
-  {"name": "听·越剧", "url": "https://lhttp.qtfm.cn/live/20500178/64k.mp3", "group": "曲艺故事", "alt": ["https://lhttp.qingting.fm/live/20500178/64k.mp3", "https://lhttp-hw.qtfm.cn/live/20500178/64k.mp3", "https://lhttp.qtfm.cn/live/20500178/24k.mp3"]},
   {"name": "泉州刺桐之声", "url": "https://lhttp.qtfm.cn/live/5022360/64k.mp3", "group": "方言", "alt": ["https://lhttp.qingting.fm/live/5022360/64k.mp3", "https://lhttp-hw.qtfm.cn/live/5022360/64k.mp3", "https://lhttp.qtfm.cn/live/5022360/24k.mp3"]},
   {"name": "乌鲁木齐维吾尔语广播", "url": "https://lhttp.qtfm.cn/live/1923/64k.mp3", "group": "方言", "alt": ["https://lhttp.qingting.fm/live/1923/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1923/64k.mp3", "https://lhttp.qtfm.cn/live/1923/24k.mp3"]},
   {"name": "新疆哈萨克语广播", "url": "https://lhttp.qtfm.cn/live/1908/64k.mp3", "group": "方言", "alt": ["https://lhttp.qingting.fm/live/1908/64k.mp3", "https://lhttp-hw.qtfm.cn/live/1908/64k.mp3", "https://lhttp.qtfm.cn/live/1908/24k.mp3"]},
@@ -9509,8 +9556,14 @@ async function loadRadioList(force){
     try{
       var live=await fetchQingtingCatalog();
       if(live&&live.length>=20){
-        var extra=radioList.filter(function(x){ return !x.qid; }).filter(function(x){
-          return !live.some(function(y){ return y.name===x.name; });
+        /* v1.9.38：实时目录只按分类抓，不含「网络台」和尾部的特色台；
+           合并时必须保留旧清单里实时目录没有的台（按 qid/名称判重），否则刷新一次网络台全没了。 */
+        var liveQid={}, liveName={};
+        live.forEach(function(y){ if(y.qid) liveQid[y.qid]=1; liveName[y.name]=1; });
+        var extra=radioList.filter(function(x){
+          if(x.qid && liveQid[x.qid]) return false;
+          if(liveName[x.name]) return false;
+          return true;
         });
         applyRadioList(live.concat(extra));
         try{ localStorage.setItem(RADIO_CACHE_KEY,JSON.stringify({radios:radioList,at:Date.now()})); }catch(e){}

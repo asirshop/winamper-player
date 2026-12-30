@@ -31,9 +31,37 @@ def streams(qid):
         f'https://lhttp.qtfm.cn/live/{qid}/24k.mp3',
     ]
 
+def fetch_network(out, seen_id, seen_name, cap=80):
+    """蜻蜓「网络台」（region.title=网络台，互联网电台，如两广之声/AsiaFM/清晨音乐台）。
+    这类台不在 categories 接口里，只能从 /channels 全量目录中按 region 过滤。"""
+    n = 0
+    for page in range(1, 20):
+        try:
+            arr = get_json(f'https://rapi.qingting.fm/channels?page={page}&pagesize=100').get('Data') or []
+        except Exception as e:
+            print('warn network page', page, e); break
+        if not arr: break
+        for it in arr:
+            if ((it.get('region') or {}).get('title') or '') != '网络台': continue
+            qid = it.get('content_id')
+            name = (it.get('title') or '').strip()
+            if not qid or not name or qid in seen_id: continue
+            norm = re.sub(r'[\s·\-_（）()【】\[\]]', '', name).lower()
+            if norm in seen_name: continue
+            seen_id.add(qid); seen_name.add(norm)
+            s = streams(qid)
+            out.append({'name': name[:40], 'url': s[0], 'alt': s[1:], 'group': '网络台', 'qid': qid})
+            n += 1
+            if n >= cap: break
+        if n >= cap: break
+        time.sleep(0.05)
+    print(f"网络台 -> 网络台: {n}")
+
 def main():
     cats = get_json('https://rapi.qingting.fm/categories')['Data']['channel_categories']
     out, seen_id, seen_name = [], set(), set()
+    # 先收「网络台」，避免被后面的分类接口重复吞并到音乐/资讯等组
+    fetch_network(out, seen_id, seen_name)
     for c in cats:
         g = GROUPS.get(c['title'], c['title'].replace('台', ''))
         url = f"https://rapi.qingting.fm/categories/{c['id']}/channels?page=1&pagesize={min(100, PER_CAT * 3)}"
@@ -78,7 +106,8 @@ def main():
     for x in out:
         if x.get('qid'):
             cnt[x['group']] = cnt.get(x['group'], 0) + 1
-            if cnt[x['group']] > BUILTIN_N: continue
+            lim = 60 if x['group'] == '网络台' else BUILTIN_N
+            if cnt[x['group']] > lim: continue
         picked.append(x)
     lines = []
     for x in picked:
