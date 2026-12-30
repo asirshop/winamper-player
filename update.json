@@ -1,10 +1,9 @@
 {
-  "version": "1.9.33",
-  "code": 124,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.33/winamper-gold-v1.9.33.apk",
+  "version": "1.9.34",
+  "code": 125,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.34/winamper-gold-v1.9.34.apk",
   "notes": [
-    "手机端音源升级：APK 新增原生代理层，把 QQ 官方搜索 + mid 真 FLAC、酷狗原唱直连搬进手机，绕开 WebView 跨域与混合内容限制，无损完整版可直接播放与拖动进度",
-    "新增整机数据备份与恢复：资料页可一键导出全部用户的歌单、收藏、设置与自定义音源为 JSON，换手机或卸载重装前导出，导入后自动还原",
-    "桌面单文件版同步修复：固定本地端口 + 便携数据目录 + 本地快照，重启、挪位置后收藏与设置不再丢失"
+    "修复搜索「青花瓷」等歌曲时原唱被翻唱/现场版挤出列表：QQ 搜索限流时自动改用联想接口兜底，周杰伦《青花瓷》稳定排第一",
+    "酷狗搜索结果不再因付费标记把原唱压到翻唱之后；手机 APK 与桌面版同步生效"
   ]
 }
