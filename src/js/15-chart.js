@@ -333,14 +333,45 @@ async function resolveTrackByName(tr, opts){
   }
   const ex=opts.excludeUrls||[];
   if(ex.length) list=list.filter(function(x){ return !(x&&x.url&&ex.indexOf(x.url)>=0); });
-  if(!list.length){ toast('没找到「'+name+'」的可播资源（接口没响应，可稍后重试或手动搜索）','err'); return false; }
+  /* v1.9.35：按「平台+曲目 ID」剔除本轮已判为试听的链。
+     同一首 VIP 曲从同一个源再取一次，URL 的签名/时间戳会变，只按 URL 去重拦不住，
+     结果每轮都拿回同一条 30 秒试听链，看着就像「换源换了个寂寞」。 */
+  const tried=opts.triedKeys||tr.__triedKeys||[];
+  if(tried.length && typeof chainKey==='function'){
+    list=list.filter(function(x){
+      const k=chainKey((x&&x.meta)||{}, (x&&x.url)||'');
+      return tried.indexOf(k)<0;
+    });
+  }
+  if(!list.length){
+    if(!opts.silent) toast('没找到「'+name+'」的可播资源（接口没响应，可稍后重试或手动搜索）','err');
+    return false;
+  }
   const norm=s=>String(s||'').replace(/[（(【\[].*$/,'').replace(/[\s·\-_~]/g,'').toLowerCase();
   const base=norm(tr.name);
   const hit=list.find(x=>x.name&&norm(x.name)===base)||list[0];
+  const prevMeta=tr.meta, prevUrl=tr.url;
+  const newMeta=hit.meta||null;
+  let newUrl=hit.url||'';
+  if(!newUrl && newMeta && newMeta.id){
+    /* v1.9.35：桌面端源（QQ mid / 酷狗 hash）搜索结果本身不带直链，
+       以前这里直接把空 url 赋给曲目，autoRelink 见 tr.url 为空就判「没找到完整版」，
+       等于换源白跑一趟、继续停在 30 秒试听上。现在按 ID 走原生取链拿真链。 */
+    try{
+      const tmp={name:hit.name||tr.name, art:hit.art||tr.art||'', kind:'online', meta:newMeta, url:''};
+      const r=await withTimeout(resolveOnlineUrl(tmp), 12000, null);
+      if(r&&r.url) newUrl=r.url;
+    }catch(e){}
+    if(!newUrl){
+      tr.meta=prevMeta; tr.url=prevUrl;
+      if(!opts.silent) toast('换到的源没给出可播链接，继续试下一个','warn');
+      return false;
+    }
+  }
   if(hit.name) tr.name=hit.name;
   if(!tr.art&&hit.art) tr.art=hit.art;
-  tr.meta=hit.meta||null;
-  tr.url=hit.url||'';
+  tr.meta=newMeta;
+  tr.url=newUrl;
   if(!tr.from) tr.from='榜单';
   savePrefs();
   return true;
@@ -423,6 +454,7 @@ window.__wm={
   autoRelinkOnError:(typeof autoRelinkOnError==='function')?autoRelinkOnError:null,
   /* 仅供测试：试听片段识别与拒收（v1.9.32） */
   trialClipDecision:(typeof trialClipDecision==='function')?trialClipDecision:null,
+  chainKey:(typeof chainKey==='function')?chainKey:null,
   checkTrialClip:(typeof checkTrialClip==='function')?checkTrialClip:null,
   probeHeadBytes:(typeof probeHeadBytes==='function')?probeHeadBytes:null,
   get TRIAL_RELINK_MAX(){ return (typeof TRIAL_RELINK_MAX!=='undefined')?TRIAL_RELINK_MAX:0; },

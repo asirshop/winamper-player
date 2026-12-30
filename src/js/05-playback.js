@@ -531,8 +531,8 @@ try{
       const p=e&&((e.pos!=null?e.pos:e.data&&e.data.pos)||0);
       if(a==='play') play();
       else if(a==='pause') pause();
-      else if(a==='next'){ const pl=currentPl(); if(pl&&pl.tracks.length) loadTrack((state.track+1)%pl.tracks.length); }
-      else if(a==='prev'){ const pl=currentPl(); if(pl&&pl.tracks.length) loadTrack(state.track>0?state.track-1:pl.tracks.length-1); }
+      else if(a==='next'){ const pl=currentPl(); if(pl&&pl.tracks.length) loadTrack((state.track+1)%pl.tracks.length, true); }
+      else if(a==='prev'){ const pl=currentPl(); if(pl&&pl.tracks.length) loadTrack(state.track>0?state.track-1:pl.tracks.length-1, true); }
       else if(a==='seek'&&activeEl&&p>0){ try{ activeEl.currentTime=p/1000; state.cur=p/1000; seekRender(); updateLrc(state.cur); }catch(err){} }
     });
   }

@@ -273,7 +273,7 @@ function openRowMenu(row){
       if(i>=0){ arr.splice(i,1); savePrefs(); renderPl(); toast('已从列表中移除'); }
     });
   }else{
-    mk('播放','',function(){ const i=currentPl().tracks.indexOf(tr); if(i>=0) loadTrack(i); });
+    mk('播放','',function(){ const i=currentPl().tracks.indexOf(tr); if(i>=0) loadTrack(i, true); });
     if(tr.kind!=='radio') mk('下载','',function(){ downloadTrack(tr); });   /* 电台是直播流，不能下载 */
     mk('移除','rm-del',function(){ removeOne(tr); });
   }
@@ -357,7 +357,7 @@ $('plList').addEventListener('click',function(e){
   const i=+row.dataset.i;
   if(dl){ const tr=currentPl().tracks[i]; e.stopPropagation(); downloadTrack(tr); return; }
   const tr=currentPl().tracks[i]; if(!tr) return;
-  loadTrack(i);                                        /* 点一行 = 直接播放 */
+  loadTrack(i, true);                                        /* 点一行 = 直接播放 */
 });
 
 /* 从收藏/最近播放里点开一首：临时把这首歌送进当前歌单末尾再播，
@@ -377,7 +377,7 @@ function playVirtual(tr){
     plView='pl';
     renderPl();
   }
-  loadTrack(idx);
+  loadTrack(idx, true);
 }
 window.addEventListener('blur',closeRowMenu);
 $('plList').addEventListener('scroll',function(){ if(rowMenu) closeRowMenu(); });

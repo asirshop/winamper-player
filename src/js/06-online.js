@@ -125,6 +125,16 @@ function urlExt(u){
   const m=String(u||'').match(/\.(mp3|flac|wav|ape|m4a|aac|ogg)(?:\?|$)/i);
   return m?m[1].toLowerCase():'';
 }
+/* 一条播放链的身份：平台+曲目 ID（无 ID 时退化为直达 URL）。
+   VIP 曲从同一个源再取一次会拿到带新签名的 URL，按 URL 字面去重根本拦不住，
+   必须按「平台+ID」去重，自动换源才能真正走到下一个源而不是反复拿回同一条 30 秒试听链。 */
+function chainKey(meta,url){
+  meta=meta||{};
+  const id=meta.id||'';
+  if(!id) return 'url|'+(url||'');
+  const tag=meta.qqmid?'qq':(meta.kugou?'kg':(meta.lxSource?('lx:'+meta.lxSource):'ne'));
+  return tag+'|'+id;
+}
 /* HEAD 探真实体积：跨域无 CORS 时静默失败，不阻塞播放（与出声并行） */
 async function probeHeadBytes(url, timeoutMs){
   if(!url||!/^https?:/i.test(url)) return 0;
@@ -155,6 +165,9 @@ function checkTrialClip(tr, actualDur, bytes){
   tr.__trialCheckedUrl=url;
   tr.__trialUrls=tr.__trialUrls||[];
   if(tr.__trialUrls.indexOf(url)<0) tr.__trialUrls.push(url);
+  tr.__triedKeys=tr.__triedKeys||[];
+  const ck=chainKey(tr.meta,url);
+  if(tr.__triedKeys.indexOf(ck)<0) tr.__triedKeys.push(ck);
   toast('检测到'+dec.reason+'，正在自动换源找完整版…','warn');
   if(typeof autoRelinkOnError==='function') autoRelinkOnError(state.track,'trial');
   return true;
@@ -494,18 +507,25 @@ function startOnline(url, tr){
   if(tr&&tr.kind==='radio'){ cancelPrefetch(); blobTarget=''; return; }
   primeBlob(url, tr);
 }
-async function loadTrack(idx){
+async function loadTrack(idx, userPick){
   const pl=currentPl();
   if(!pl||!pl.tracks.length) return;
   idx=clamp(idx,0,pl.tracks.length-1);
+  const prevIdx=state.track;
   state.track=idx;
   __rescued=false;                             /* 换歌：允许这套保护重新介入一次 */
   audEl=null; audPos=0;                        /* 换歌：可听进度从零开始，别拿上一首的基线 */
   const tr=pl.tracks[idx];
   if(tr){
-    tr.__nameRelinked=false;                   /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
-    tr.__relinkCount=0;                        /* v1.9.32：试听换源计数与已拒收链一并重置 */
-    tr.__trialCheckedUrl=''; tr.__trialUrls=[];
+    /* v1.9.35：自动续播/单曲循环同一首时不重置试听换源状态 ——
+       旧实现在这里无条件清零，导致 30 秒试听链播完又原样重来，永远换不到完整版、也永远停不下来。
+       只有用户主动点歌/切歌，或换到另一首时才重新获得一轮换源机会。 */
+    const resetTrial = userPick || idx!==prevIdx || !tr.__trialExhausted;
+    if(resetTrial){
+      tr.__nameRelinked=false;                 /* v1.9.29：主动切歌给这首歌一次「放不出自动换源搜索」的机会 */
+      tr.__relinkCount=0;                      /* v1.9.32：试听换源计数与已拒收链一并重置 */
+      tr.__trialCheckedUrl=''; tr.__trialUrls=[]; tr.__triedKeys=[]; tr.__trialExhausted=false;
+    }
   }
   cancelPrefetch();                            /* 切歌先掐掉上一首的在途预取，避免请求叠积 */
   if(actx&&gainNode){ try{ gainNode.gain.cancelScheduledValues(actx.currentTime); gainNode.gain.setTargetAtTime(0,actx.currentTime,0.04);}catch(e){} }
@@ -657,25 +677,52 @@ async function autoRelinkOnError(idx, reason){
     tr.__nameRelinked=true;
   }
   tr.__relinkCount=tr.__relinkCount||0;
-  if(tr.__relinkCount>=TRIAL_RELINK_MAX){
-    toast(isTrial?'已依次尝试多个源，均只有试听片段，暂保留当前版本':'已自动换源搜索过仍放不出，请手动搜索或换一首','err');
+  if(isTrial && tr.__trialExhausted){
+    toast('这首歌各源都只有30秒试听（多为VIP/付费曲），不再自动重试','warn');
     return;
   }
-  tr.__relinkCount++;
+  if(tr.__relinkCount>=TRIAL_RELINK_MAX){
+    if(isTrial) tr.__trialExhausted=true;
+    toast(isTrial?'已依次试过所有源，均只有试听片段（多为VIP/付费曲）':'已自动换源搜索过仍放不出，请手动搜索或换一首','err');
+    return;
+  }
+  tr.__triedKeys=tr.__triedKeys||[];
   nameRelinkBusy=true;
-  toast(isTrial?('检测到试听片段，正在按源列表换源（第 '+tr.__relinkCount+' 次）…'):'链接放不出，正在自动换源搜索…','warn');
   try{
-    const ok=await resolveTrackByName(tr, isTrial?{rotated:true, excludeUrls:tr.__trialUrls||[]}:null);
-    if(state.track!==idx) return;
-    if(ok && tr.url){ startOnline(tr.url,tr); toast((isTrial?'已换到新源：':'已自动换源搜索并重试：')+tr.name,'ok'); try{ play(); }catch(e){} }
-    else toast(isTrial?'换源没找到完整版本，暂保留当前试听链':'自动换源也没找到可播版本，请手动搜索','err');
-  }catch(e){}
-  finally{ nameRelinkBusy=false; }
+    /* v1.9.35：一轮轮转拿到的仍是已试过的源（或该源取链失败）时，继续走到下一个源，
+       直到把源池走完或找到非试听链 —— 旧实现试一次失败就收手，结果一直停在 30 秒试听上。 */
+    const maxLoop=TRIAL_RELINK_MAX;
+    while(tr.__relinkCount<maxLoop){
+      if(state.track!==idx) return;
+      tr.__relinkCount++;
+      toast(isTrial?('检测到试听片段，正在按源列表换源（第 '+tr.__relinkCount+' 次）…'):'链接放不出，正在自动换源搜索…','warn');
+      let ok=false;
+      try{
+        ok=await resolveTrackByName(tr, isTrial
+          ? {rotated:true, excludeUrls:tr.__trialUrls||[], triedKeys:tr.__triedKeys, silent:true}
+          : {silent:true});
+      }catch(e){ ok=false; }
+      if(state.track!==idx) return;
+      if(ok && tr.url){
+        startOnline(tr.url,tr);
+        toast((isTrial?'已换到新源：':'已自动换源搜索并重试：')+tr.name,'ok');
+        try{ play(); }catch(e){}
+        return;
+      }
+      if(!isTrial) break;                              /* 失效换源维持旧行为：只试一次 */
+    }
+    if(isTrial){
+      tr.__trialExhausted=true;
+      toast('已依次试过所有源，这首歌只有30秒试听（多为VIP/付费曲）；可导入支持该曲的lx音源后再试','err');
+    }else{
+      toast('已自动换源搜索过仍放不出，请手动搜索或换一首','err');
+    }
+  }finally{ nameRelinkBusy=false; }
 }
 $('btnPlay').addEventListener('click',toggle);
 $('btnStop').addEventListener('click',stop);
-$('btnPrev').addEventListener('click',()=>{ const pl=currentPl(); if(pl&&pl.tracks.length){ loadTrack(state.track>0?state.track-1:pl.tracks.length-1); } });
-$('btnNext').addEventListener('click',()=>{ const pl=currentPl(); if(pl&&pl.tracks.length){ loadTrack((state.track+1)%pl.tracks.length); } });
+$('btnPrev').addEventListener('click',()=>{ const pl=currentPl(); if(pl&&pl.tracks.length){ loadTrack(state.track>0?state.track-1:pl.tracks.length-1, true); } });
+$('btnNext').addEventListener('click',()=>{ const pl=currentPl(); if(pl&&pl.tracks.length){ loadTrack((state.track+1)%pl.tracks.length, true); } });
 function nudgeSkip(dt){ const el=activeEl; const d=(el&&el.duration)||state.dur; if(!d) return; let t=(el&&el.currentTime||0)+dt; t=clamp(t,0,d); try{ el.currentTime=t; }catch(e){} state.cur=t; seekRender(); updateDisplay(); }
 function bindHold(id,fn){ const b=$(id); if(!b) return; let iv=null; const start=(e)=>{ e.preventDefault(); fn(); iv=setInterval(fn,260); }; const stop=()=>{ if(iv){ clearInterval(iv); iv=null; } }; b.addEventListener('pointerdown',start); b.addEventListener('pointerup',stop); b.addEventListener('pointerleave',stop); b.addEventListener('pointercancel',stop); }
 bindHold('btnBack15',()=>nudgeSkip(-15));
@@ -705,7 +752,7 @@ function onEnded(){
   /* v1.9.32：30 秒试听片段会正常播完并触发 ended（不触发 audio error）。
      若实际时长落在试听区间且还有换源余量，拒收它、按源列表换完整版，而不是直接跳下一首。 */
   if(_tr&&_tr.kind==='online'&&_tr.meta&&_tr.meta.id&&state.dur>0&&state.dur<=36&&
-     (_tr.__relinkCount||0)<TRIAL_RELINK_MAX&&typeof autoRelinkOnError==='function'){
+     !_tr.__trialExhausted&&(_tr.__relinkCount||0)<TRIAL_RELINK_MAX&&typeof autoRelinkOnError==='function'){
     autoRelinkOnError(state.track,'trial');
     return;
   }
@@ -718,7 +765,14 @@ function onEnded(){
     return;
   }
   const pl=currentPl(); if(!pl||!pl.tracks.length) return;
-  if(state.repeat===1){ loadTrack(state.track); return; }
+  if(state.repeat===1){
+    /* v1.9.35：确认只有试听片段的歌不再单曲循环原地重播 30 秒 ——
+       直接按列表顺序走下一首；歌单只有这一首就停下并说明原因。 */
+    if(_tr&&_tr.kind==='online'&&_tr.__trialExhausted){
+      toast('这首歌仅30秒试听，已跳过单曲循环','warn');
+      if(pl.tracks.length<=1){ stop(); return; }
+    }else{ loadTrack(state.track); return; }
+  }
   let next;
   if(state.shuffle) next=randOther(state.track);
   else { next=state.track+1; if(next>=pl.tracks.length){ if(state.repeat===0){ stop(); return; } next=0; } }

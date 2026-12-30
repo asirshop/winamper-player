@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""手机端 v1.9.34 回归：
+"""手机端 v1.9.35 回归：
 1) 00-native-bridge.js 在 Capacitor 环境注入 __desktopNet / 绝对代理前缀，且不设 __desktopMode（不屏蔽 APK 更新）
 2) 前端保留了全部 __desktopNet 分支（QQ/酷狗/代理取链）
 3) 数据备份/恢复：backupCollect / backupApply 可往返，HTML 入口按钮齐全
