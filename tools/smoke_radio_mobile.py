@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.9.41 回归：手机端电台减负 + 卡顿重连 + 欠载自动降码率
+"""v1.9.42 回归：手机端电台重连 + 欠载自动降码率 + 频谱保持原样（不降帧/不去阴影）
 1) 手机 UA 下频谱电台播放时按低帧率绘制、且不再设置非零 shadowBlur；
 2) 频繁缓冲（waiting 计数）→ 自动切到 24k 低码率线路；
 3) 卡顿重连同线路，不增加失败计数、不报错。"""
@@ -88,8 +88,9 @@ async def main():
         await page.wait_for_timeout(2000)
         stat = await page.evaluate("() => window.__spStat")
         print("电台频谱 2s:", stat)
-        assert stat["shadow"] == 0, f"移动端电台仍在用 shadowBlur: {stat}"
-        assert 2 <= stat["clear"] <= 18, f"移动端电台频谱未降帧: {stat}"
+        # v1.9.42：频谱恢复成与桌面一致，手机端不再关阴影/降帧
+        assert stat["shadow"] > 0, f"移动端频谱阴影被误关: {stat}"
+        assert 45 <= stat["clear"] <= 160, f"移动端频谱帧率异常（应约 26ms 一帧）: {stat}"
 
         # 频繁欠载 → 自动降到 24k 线路
         r = await page.evaluate("""() => {
@@ -125,6 +126,6 @@ async def main():
     errs = [e for e in errors if "favicon" not in e.lower()]
     print("pageerrors =", errs)
     assert not errs, errs
-    print("✔ v1.9.41 手机端电台减负/重连/降码率 回归通过")
+    print("✔ v1.9.42 手机端电台重连/降码率/频谱原样 回归通过")
 
 asyncio.run(main())

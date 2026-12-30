@@ -524,11 +524,9 @@ function startOnline(url, tr){
      直接出声即可；频谱由 drawSpectrum 的 updateSynth 反应式动画驱动，随节奏跳动。 */
   if(tr&&tr.kind==='radio'){
     cancelPrefetch(); blobReady=null; cacheUrl=''; blobTarget='';
-    /* v1.9.40：电台直播独占播放 —— 释放其它 audio 元素占用的解码器，并挂起 Web Audio
-       渲染线程（audioB 原生输出根本不经过音频图，挂起不影响出声），把手机有限的
-       CPU/音频管线让给直播流，减少卡顿。切回歌曲时 play() 会自动 resume。 */
-    try{ [audio,audioO].forEach(function(x){ if(x&&x!==audioB&&x.getAttribute('src')){ x.pause(); x.removeAttribute('src'); x.load(); } }); }catch(e){}
-    try{ if(actx&&actx.state==='running') actx.suspend(); }catch(e){}
+    /* v1.9.42：撤销 v1.9.40 的「电台独占播放：挂起 Web Audio、清空其它 audio 源」——
+       那是基于「频谱/WebAudio 抢资源」的误判。恢复后切回歌曲不用再等上下文恢复，
+       也避免少见的「电台切回歌曲第一首没声」。 */
     return;
   }
   primeBlob(url, tr);
