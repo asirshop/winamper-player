@@ -292,6 +292,24 @@ async function resolveTrackByName(tr, opts){
   const kw=name+(tr.art?' '+tr.art:'');
   /* v1.9.32：试听换源时按 12345 轮转取下一个源的结果（与「自动换源搜索」按钮同一游标），
      并跳过已判为试听的链；普通失效兜底仍走原来的 gdSearch → searchAll 顺序，行为不变。 */
+  /* 桌面版普通换源：酷狗热门曲多为付费，QQ 搜索偶发风控，
+     先按「歌名+歌手」走 QQ 母带 → 清羽，避免又绕回付费曲死路。
+     rotated 路径必须保持 12345 严格轮转，不在此处插队。 */
+  if(window.__desktopNet && !opts.rotated && typeof desktopResolveByName==='function'){
+    try{
+      const d=await desktopResolveByName(tr.name, tr.art);
+      if(d&&d.url){
+        tr.name=d.name||tr.name;
+        if(!tr.art&&d.art) tr.art=d.art;
+        tr.meta=d.meta||null;
+        tr.url=d.url;
+        tr.__desktopUrlReady=true;
+        if(!tr.from) tr.from=d.from||'桌面换源';
+        savePrefs();
+        return true;
+      }
+    }catch(e){}
+  }
   let list=[];
   if(opts.rotated && typeof searchAllRotated==='function'){
     try{ const r=await withTimeout(searchAllRotated(kw), 15000, null); if(r&&r.list&&r.list.length) list=r.list; }catch(e){}
@@ -386,6 +404,7 @@ window.__wm={
   __chartBundle:function(){ return chartBundle; },
   __resetChartBundle:function(){ chartBundle=null; chartBundleTried=false; },
   addChartSongs:addChartSongs, resolveTrackByName:resolveTrackByName,
+  desktopResolveByName:(typeof desktopResolveByName==='function')?desktopResolveByName:null,
   setSpMode:setSpMode, get spMode(){ return spMode; },
   __synth:function(){ return {e:synthE, f:Array.from(SYN_F.slice(0,12)), w:Array.from(SYN_W.filter(function(_,i){return i%32===0;}))}; },
   /* 仅供测试：lx 沙箱提炼结果（v1.9.23） */
@@ -407,6 +426,9 @@ window.__wm={
   checkTrialClip:(typeof checkTrialClip==='function')?checkTrialClip:null,
   probeHeadBytes:(typeof probeHeadBytes==='function')?probeHeadBytes:null,
   get TRIAL_RELINK_MAX(){ return (typeof TRIAL_RELINK_MAX!=='undefined')?TRIAL_RELINK_MAX:0; },
+  /* 仅供测试：桌面单文件版本地代理适配（休眠于网页版/APK） */
+  desktopUrl:(typeof desktopUrl==='function')?desktopUrl:null,
+  netFetch:(typeof netFetch==='function')?netFetch:null,
   get autoSrcCursor(){ return (typeof autoSrcCursor!=='undefined')?autoSrcCursor:-1; },
   get sourceList(){ return SOURCES.map(function(s){ return {id:s.id, name:s.name, kind:s.kind||'', alive:s.alive}; }); },
   get chartSongs(){ return chartSongs; }, get chartCharts(){ return chartCharts; },

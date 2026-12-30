@@ -17,6 +17,17 @@ $('btnApiCfg').addEventListener('click',function(){ $('apiCfg').classList.toggle
 $('btnDoSearch').addEventListener('click',doSearch);
 $('searchInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
 function srcDot(mode){ const d=$('srcDot'); d.className='src-dot'+(mode==='ok'?' ok':mode==='busy'?' busy':''); }
+/* 桌面单文件版：壳在页面注入 window.__desktopNet / __desktopProxy，
+   所有请求改走本地 127.0.0.1 代理，彻底绕开浏览器 CORS 与混合内容限制；
+   网页版与 APK 下这两个变量不存在，desktopUrl 原样返回，行为完全不变。 */
+function desktopUrl(u){
+  try{ return (window.__desktopNet && window.__desktopProxy && u && /^https?:/i.test(u))?window.__desktopProxy(u):u; }
+  catch(e){ return u; }
+}
+async function netFetch(u,opt){
+  const o=Object.assign({},opt||{});
+  return fetch(desktopUrl(u),o);
+}
 /* 跨域回退：接口本身带 access-control-allow-origin:*，网页直连即可，不需要代理。
    原先兜底的公共代理已全部失效（allorigins 停服、codetabs 连不上、corsproxy 要 key、
    cors.lol 限流），留着只会让每次失败多等 4 秒、还占住连接池——
@@ -25,7 +36,7 @@ function srcDot(mode){ const d=$('srcDot'); d.className='src-dot'+(mode==='ok'?'
 async function apiOnce(url,ms){
   const c=new AbortController(); const t=setTimeout(function(){c.abort();},ms);
   try{
-    const r=await fetch(url,{mode:'cors',signal:c.signal});
+    const r=await netFetch(url,{mode:'cors',signal:c.signal});
     if(r.ok){ const j=await r.json(); return j?{ok:true,data:j}:{ok:false,retry:false}; }
     /* 429/5xx = 对方限流或过载，退避后重试通常能过；其余 4xx 是请求本身有问题，重试没意义 */
     return {ok:false, retry:(r.status===429||r.status>=500), status:r.status};
@@ -52,7 +63,7 @@ async function apiText(url,ms){
   ms=ms||8000;
   const c=new AbortController(); const t=setTimeout(function(){c.abort();},ms);
   try{
-    const r=await fetch(url,{mode:'cors',signal:c.signal});
+    const r=await netFetch(url,{mode:'cors',signal:c.signal});
     if(r.ok) return await r.text();
   }catch(e){} finally{ clearTimeout(t); }
   return null;
@@ -109,6 +120,14 @@ function saveCustom(){
 }
 function loadSources(){
   SOURCES=BUILTIN_SOURCES.map(function(s){ return Object.assign({},s); });
+  /* 桌面单文件版：原生代理无 CORS 限制，酷狗原唱搜索排在清羽之前（单人原唱多、带真实时长/体积）；
+     热门付费曲取链失败时 resolveOnlineUrl 会自动顺延到清羽，不用用户操作。 */
+  if(window.__desktopNet && window.__desktopKugou){
+    SOURCES.unshift({id:'desktop_kugou', name:'酷狗·原唱', base:'/kugou/search', kind:'desktop-kugou', origin:'desktop', alive:true});
+  }
+  if(window.__desktopNet && window.__desktopQQ){
+    SOURCES.unshift({id:'desktop_qq', name:'QQ·原唱母带', base:'/qq/search', kind:'desktop-qq', origin:'desktop', alive:true});
+  }
   try{
     const raw=localStorage.getItem(SRC_LIST_KEY);
     if(raw){
@@ -183,6 +202,48 @@ function mapMeting(d,srcName){
   }).filter(function(x){ return x.name&&(x.url||x.meta.id); });
 }
 async function srcSearch(s,kw){
+  /* 桌面单文件版专用：QQ 官方搜索（无 CORS），返回单人原唱 mid + 真实时长/无损体积 */
+  if(s.kind==='desktop-qq'){
+    let d=null;
+    try{
+      const r=await netFetch('/qq/search?keyword='+encodeURIComponent(kw));
+      if(r.ok) d=await r.json();
+    }catch(e){}
+    if(d&&Array.isArray(d.list)){
+      s.alive=true;
+      return d.list.map(function(it){
+        const dur=Number(it.duration)||0;
+        const time=dur>0?Math.floor(dur/60)+':'+String(dur%60).padStart(2,'0'):'';
+        return { name:it.name||'', art:it.art||'', url:'', time:time,
+                 meta:{ id:it.mid||'', lyricId:it.mid||'', picId:'', duration:dur,
+                        size:it.size||0, ext:it.ext||'', qqmid:true, paid:!!it.paid },
+                 from:s.name };
+      }).filter(function(x){ return x.name&&x.meta.id; });
+    }
+    s.alive=false;
+    return [];
+  }
+  /* 桌面单文件版专用：酷狗移动端搜索（无 CORS、http），返回单人原唱 + 真实时长/体积 */
+  if(s.kind==='desktop-kugou'){
+    let d=null;
+    try{
+      const r=await netFetch('/kugou/search?keyword='+encodeURIComponent(kw));
+      if(r.ok) d=await r.json();
+    }catch(e){}
+    if(d&&Array.isArray(d.list)){
+      s.alive=true;
+      return d.list.map(function(it){
+        const dur=Number(it.duration)||0;
+        const time=dur>0?Math.floor(dur/60)+':'+String(dur%60).padStart(2,'0'):'';
+        return { name:it.name||'', art:it.art||'', url:'', time:time,
+                 meta:{ id:it.hash||'', lyricId:it.hash||'', picId:'', duration:dur,
+                        size:it.size||0, ext:it.ext||'', kugou:true },
+                 from:s.name };
+      }).filter(function(x){ return x.name&&x.meta.id; });
+    }
+    s.alive=false;
+    return [];
+  }
   /* lx 源：v1.9.27 起，若导入的脚本真的声明了 search 能力且在沙箱里跑起来，
      就调沙箱 search 参与搜索；否则返回空 —— 星海这类仅取链的脚本行为不变。 */
   if(s.kind==='lx'){
@@ -211,6 +272,27 @@ async function srcSearch(s,kw){
 }
 async function srcPlay(s,id,q){
   if(!id) return null;
+  /* 桌面单文件版专用：QQ mid → 聚合真 FLAC 直链（本地代理原生转发，绕过 CORS/混合内容） */
+  if(s.kind==='desktop-qq'){
+    let d=null;
+    try{
+      const r=await netFetch('/qq/url?mid='+encodeURIComponent(id));
+      if(r.ok) d=await r.json();
+    }catch(e){}
+    if(d&&d.url) return {url:d.url, exact:true, size:d.size||0, ext:d.ext||''};
+    return null;
+  }
+  /* 桌面单文件版专用：酷狗 trackercdn 按 hash 取直链（Python 侧算 md5 并原生转发），
+     付费曲返回 status=2 → 返回 null，由 resolveOnlineUrl 自动顺延到下一个源。 */
+  if(s.kind==='desktop-kugou'){
+    let d=null;
+    try{
+      const r=await netFetch('/kugou/url?hash='+encodeURIComponent(id));
+      if(r.ok) d=await r.json();
+    }catch(e){}
+    if(d&&d.url) return {url:d.url, exact:true, size:d.size||0, ext:d.ext||''};
+    return null;
+  }
   const br=QUALITY_MAP[q]||'';
   if(s.kind==='gd'||s.kind==='auto'){
     /* v1.9.2 修：参数名原来写成 bitrate，而该接口只认 br ——
@@ -236,14 +318,63 @@ async function srcPlay(s,id,q){
      由它原生跟随 302 —— 不受 CORS 限制、不额外下载整首到内存，最稳。
      注意：这类直播式直链不做 blob 缓存（见 primeBlob 的 radio/live 判断）。 */
   if(s.kind==='meting2'||s.kind==='auto'){
+    /* 清羽 meting2 的 id 必须是网易数字歌曲 ID；把 QQ mid / 酷狗 hash 拼进去会
+       得到一条「接口返回 200 但音频解码失败」的假链，宁可返回 null 让候选池继续。 */
+    if(!/^\d+$/.test(String(id))) return null;
     const u=s.base+'?server=netease&type=url&id='+encodeURIComponent(id)+(br?('&br='+br):'');
     return {url:u, exact:false};
   }
   return null;
 }
+/* 桌面单文件版：按「歌名 + 歌手」找一条真正可播的链。
+   酷狗搜索结果里热门原唱多为付费曲（trackercdn status=2），QQ 搜索又偶发 IP 风控，
+   若只在酷狗内部打转就会点哪首都是「未取到播放链接」。这里按
+   QQ 母带（真 FLAC）→ 清羽（302 音频）顺序兜底，保证桌面版点播能出声。 */
+async function desktopResolveByName(name, art){
+  if(!window.__desktopNet || !name) return null;
+  const kw=String(name)+(art?' '+art:'');
+  const norm=s=>String(s||'').replace(/[（(【\[].*$/,'').replace(/[\s·\-_~]/g,'').toLowerCase();
+  const base=norm(name);
+  /* 1) QQ 官方搜索拿 songmid → 聚合真 FLAC */
+  try{
+    const r=await withTimeout(netFetch('/qq/search?keyword='+encodeURIComponent(kw)), 12000, null);
+    if(r&&r.ok){
+      const d=await r.json(); const list=(d&&d.list)||[];
+      const same=list.filter(function(x){ return !art || String(x.art||'').indexOf(String(art))>=0; });
+      const pool=same.length?same:list;
+      const hit=pool.find(function(x){ return norm(x.name)===base && !/\//.test(x.art||''); })
+             ||pool.find(function(x){ return norm(x.name)===base; })||pool[0];
+      if(hit&&hit.mid){
+        const u=await withTimeout(netFetch('/qq/url?mid='+encodeURIComponent(hit.mid)), 20000, null);
+        if(u&&u.ok){
+          const j=await u.json();
+          if(j&&j.url) return {url:j.url, name:hit.name||name, art:hit.art||art||'',
+            meta:{id:hit.mid, qqmid:true, duration:hit.duration||0, size:j.size||0, ext:j.ext||''},
+            from:'QQ·原唱母带'};
+        }
+      }
+    }
+  }catch(e){}
+  /* 2) 清羽 meting2：搜索拿网易 ID，type=url 是 302 直出音频 */
+  try{
+    const liiiu=SOURCES.find(function(s){ return s.id==='liiiu'; })||{base:'https://met.liiiu.cn/meting/api',kind:'meting2',name:'清羽'};
+    const j=await withTimeout(apiJson(liiiu.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=20'), 12000, null);
+    const list=mapMeting(j, liiiu.name||'清羽')||[];
+    const hit=list.find(function(x){ return norm(x.name)===base; })||list[0];
+    if(hit&&hit.meta&&hit.meta.id){
+      const r=await srcPlay(liiiu, hit.meta.id, effQuality());
+      if(r&&r.url) return {url:r.url, name:hit.name||name, art:hit.art||art||'',
+        meta:hit.meta, from:liiiu.name||'清羽'};
+    }
+  }catch(e){}
+  return null;
+}
+
 /* 封面：问接口要一张正方形缩略图（不带 pic 时接口不会返回封面地址，所以单独请求） */
 async function srcCover(s,picId,size){
   if(!picId) return null;
+  /* 清羽搜索结果里的 pic 已是完整图片 URL，直接返回；再拼到 type=pic&id= 会得到 500 */
+  if(/^https?:\/\//i.test(String(picId))) return String(picId);
   const sz=size||300;
   try{
     if(s.kind==='gd'||s.kind==='auto'){
@@ -465,6 +596,9 @@ $('btnLxClear').addEventListener('click',function(){
 
 async function resolveOnlineUrl(tr, cancelled){
   const id=tr&&tr.meta&&tr.meta.id; const want=effQuality(); const url0=(tr&&tr.url)||'';
+  /* 桌面版已按平台专属端点取到真链（QQ mid / 酷狗 hash / 清羽网易 ID），
+     别再拿这个 id 去遍历常规源候选池，否则会把真链覆盖成错平台的假链。 */
+  if(window.__desktopNet && tr && tr.__desktopUrlReady && url0) return {url:url0, hit:true, got:true};
   if(!id) return {url:url0, hit:true, got:false};
   /* lx 搜索来的曲目：其 id 是 lx 平台专属，常规接口用这个 id 取链只会失败并拖慢切歌。
      优先直接走 lx 取链（用 meta.lxSource），失败再回落到下面的常规候选池流程。 */
@@ -472,6 +606,13 @@ async function resolveOnlineUrl(tr, cancelled){
     try{
       const lr=await lxResolve(tr,want);
       if(lr&&lr.url){ tr.url=lr.url; return {url:lr.url, hit:true}; }
+    }catch(e){}
+  }
+  /* 桌面 QQ 原唱曲：mid 只在 QQ 聚合接口有效，先直连取真 FLAC，失败再走候选池 */
+  if(window.__desktopNet && tr.meta && tr.meta.qqmid && id){
+    try{
+      const r=await netFetch('/qq/url?mid='+encodeURIComponent(id));
+      if(r.ok){ const d=await r.json(); if(d&&d.url){ tr.url=d.url; return {url:d.url, hit:true, got:true}; } }
     }catch(e){}
   }
   const order=orderedSources();
@@ -916,7 +1057,7 @@ $('searchRes').addEventListener('click',async e=>{
   const item=e.target.closest('.s-item'); if(!item) return;
   const list=$('searchRes')._list||[]; const t=list[+item.dataset.i]; if(!t) return;
   item.classList.add('playing');
-  let url=t.url;
+  let url=t.url, dMeta=null, dFrom='';
   if(!url&&t.meta&&t.meta.id){
     toast('获取播放链接…');
     /* lx 搜索结果带 lxSource：它的 id 是 lx 平台的 songmid/hash，必须走 lx 取链，
@@ -924,12 +1065,35 @@ $('searchRes').addEventListener('click',async e=>{
     if(t.meta.lxSource && typeof lxResolve==='function'){
       try{ const r=await lxResolve(t,effQuality()); url=r&&r.url; }catch(e){}
     }else{
-      url=await gdPlay(t.meta.id);
+      /* 桌面 QQ/酷狗结果：id 是各自平台的 mid/hash，必须走对应取链端点，
+         不能拿去喂当前选中的清羽等网易源。 */
+      if(window.__desktopNet && t.meta.qqmid){
+        try{
+          const r=await netFetch('/qq/url?mid='+encodeURIComponent(t.meta.id));
+          if(r.ok){ const d=await r.json(); url=d&&d.url; }
+        }catch(e){}
+      }else if(window.__desktopNet && t.meta.kugou){
+        try{
+          const r=await netFetch('/kugou/url?hash='+encodeURIComponent(t.meta.id));
+          if(r.ok){ const d=await r.json(); url=d&&d.url; }
+        }catch(e){}
+      }
+      /* 桌面 QQ/酷狗的 mid/hash 与网易 ID 不通用，别拿去喂清羽/GDAPI 的 type=url */
+      if(!url && !(window.__desktopNet && (t.meta.qqmid||t.meta.kugou))) url=await gdPlay(t.meta.id);
+      /* 桌面付费曲取不到链：按「歌名+歌手」先找 QQ 真 FLAC 母带，再退清羽可播链 */
+      if(!url && window.__desktopNet){
+        try{
+          const d=await desktopResolveByName(t.name,t.art);
+          if(d&&d.url){ url=d.url; dMeta=d.meta||null; dFrom=d.from||''; toast('已自动换源到可播版本：'+(d.from||'在线'),'ok'); }
+        }catch(e){}
+      }
     }
   }
   if(!url){ toast('未取到播放链接（可能已失效）','warn'); item.classList.remove('playing'); return; }
   const pl=currentPl();
-  pl.tracks.push({name:t.name,art:t.art,time:t.time||'',kind:'online',url:url,meta:t.meta||null,from:t.from||'在线'});
+  pl.tracks.push({name:t.name,art:t.art,time:t.time||'',kind:'online',url:url,
+    meta:dMeta||t.meta||null, from:dFrom||t.from||'在线',
+    __desktopUrlReady:window.__desktopNet?true:undefined});
   savePrefs(); renderPl(); loadTrack(pl.tracks.length-1);
   document.querySelectorAll('.s-item').forEach(x=>x.classList.remove('playing'));
   toast('已加入并播放：'+t.name);

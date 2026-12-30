@@ -418,6 +418,17 @@
         </div>
       </div>
 
+      <!-- 数据备份（v1.9.33：换机 / 重装不丢收藏与设置） -->
+      <div>
+        <label>数据备份与恢复（换手机、卸载重装前先导出，避免收藏和设置丢失）</label>
+        <div class="modal-row" style="gap:10px;flex-wrap:wrap">
+          <button class="primary" id="btnDataBackup" title="导出全部用户的歌单、收藏、设置与自定义音源为 JSON 文件">导出备份</button>
+          <button id="btnDataRestore" title="从之前导出的备份 JSON 文件恢复全部用户数据">导入恢复</button>
+          <input type="file" id="dataRestoreFile" accept=".json,application/json" style="display:none">
+        </div>
+        <div class="modal-tip">备份包含全部用户的歌单、收藏、最近播放、界面设置和自定义音源；恢复会覆盖当前数据并自动刷新。本地音乐文件与音频缓存不包含在备份里。</div>
+      </div>
+
       <!-- 缓存管理（放在用户资料页，一级面板不再加东西） -->
       <div>
         <label>缓存管理（听过的歌自动存在本机，再听不耗流量）</label>

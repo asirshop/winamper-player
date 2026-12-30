@@ -237,6 +237,11 @@ function lxInitWorker(){
   if(lxWorker) return lxWorker;
   try{
     var src='('+lxWorkerFactory.toString()+')();';
+    /* 桌面单文件版：Worker 内 lx 脚本的 request 也改走本地原生代理，解除 CORS/混合内容限制 */
+    if(window.__desktopNet && window.__desktopProxyPrefix){
+      src='var __DP__='+JSON.stringify(window.__desktopProxyPrefix)+';'+
+          src.replace('fetch(url,init)','fetch((/^https?:/i.test(url)&&__DP__)?__DP__+encodeURIComponent(url):url,init)');
+    }
     var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
     lxWorker=new Worker(url);
     lxWorker.onmessage=function(e){

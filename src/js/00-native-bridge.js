@@ -27,3 +27,21 @@
     };
   }catch(e){}
 })();
+/* ==== APK 原生代理层（v1.9.33）====
+   MainActivity 用 NativeProxyClient 拦截同源 /proxy、/kugou/*、/qq/*，
+   原生侧 HttpURLConnection 直连，绕开 WebView 的 CORS / 混合内容限制。
+   这里只置标志，具体解析链路与桌面版共用（__desktopNet），
+   刻意不设 __desktopMode，以免屏蔽 APK 的一键更新提示。 */
+(function(){
+  try{
+    var cap=window.Capacitor;
+    if(!(cap&&cap.isNativePlatform&&cap.isNativePlatform())) return;
+    /* 用绝对地址：blob Worker 里相对路径无法解析，lx 沙箱取链也要走原生代理 */
+    var base=(location&&location.origin)||'https://localhost';
+    window.__desktopNet=true;
+    window.__desktopProxyPrefix=base+'/proxy?url=';
+    window.__desktopProxy=function(u){return base+'/proxy?url='+encodeURIComponent(u);};
+    window.__desktopKugou=true;
+    window.__desktopQQ=true;
+  }catch(e){}
+})();

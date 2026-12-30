@@ -75,7 +75,7 @@ function rescueToNative(){
   __rescued=true;
   const t=audioO.currentTime||0, wasPlaying=state.playing;
   try{ audioO.pause(); }catch(e){}
-  try{ audioB.removeAttribute('crossorigin'); audioB.src=src; }catch(e){ return false; }
+  try{ audioB.removeAttribute('crossorigin'); audioB.src=desktopUrl(src); }catch(e){ return false; }
   setActive(audioB);
   audioB.addEventListener('loadedmetadata',function h(){
     audioB.removeEventListener('loadedmetadata',h);
@@ -132,7 +132,7 @@ async function probeHeadBytes(url, timeoutMs){
   try{
     ctl=new AbortController();
     t=setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, timeoutMs||3000);
-    const r=await fetch(url,{method:'HEAD',mode:'cors',signal:ctl.signal});
+    const r=await netFetch(url,{method:'HEAD',mode:'cors',signal:ctl.signal});
     const len=Number(r.headers.get('content-length')||0)||0;
     return r.ok?len:0;
   }catch(e){ return 0; }
@@ -145,10 +145,10 @@ function checkTrialClip(tr, actualDur, bytes){
   if(!url) return false;
   if(tr.__trialCheckedUrl===url) return false;
   const dec=trialClipDecision({
-    declaredDur:Number(tr.dur||tr.duration||0)||0,
+    declaredDur:Number(tr.dur||tr.duration||(tr.meta&&tr.meta.duration)||0)||0,
     actualDur:Number(actualDur)||0,
-    bytes:Number(bytes)||0,
-    ext:urlExt(url),
+    bytes:Number(bytes)||(tr.meta&&tr.meta.size)||0,
+    ext:urlExt(url)||(tr.meta&&tr.meta.ext)||'',
     online:true
   });
   if(!dec.trial) return false;
@@ -235,7 +235,7 @@ function fallbackToStream(msg){
   audioO.removeAttribute('data-blob');
   setActive(audioB);
   audioB.removeAttribute('crossorigin');
-  try{ audioB.src=src; }catch(e){ return false; }
+  try{ audioB.src=desktopUrl(src); }catch(e){ return false; }
   audioB.addEventListener('loadedmetadata',function h(){
     audioB.removeEventListener('loadedmetadata',h);
     try{ if(t>0.3) audioB.currentTime=t; }catch(e){}
@@ -300,7 +300,7 @@ function cancelPrefetch(){
    - 缓冲充足 → 全速下载，不拖慢缓存
    注意：老 WebView 没有 body.getReader 时只能一口气读完，礼让不生效（退化为原行为）。 */
 async function fetchAudioStreamLazy(u, signal, onProg, isLive){
-  const r=await fetch(u,{mode:'cors',signal:signal});
+  const r=await netFetch(u,{mode:'cors',signal:signal});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const ctype=r.headers.get('content-type')||'';
   const total=Number(r.headers.get('content-length')||0)||0;
@@ -405,8 +405,8 @@ async function primeBlob(url, tr){
          永远换不到完整源。同时用「声明时长 vs 实际字节数」复核一次体积比。 */
       const trialed=tr && ((tr.__trialCheckedUrl===url)||(tr.__trialUrls||[]).indexOf(url)>=0);
       const dec=trialClipDecision({
-        declaredDur:Number(tr&&(tr.dur||tr.duration))||0,
-        actualDur:0, bytes:b.size, ext:urlExt(url),
+        declaredDur:Number(tr&&(tr.dur||tr.duration||(tr.meta&&tr.meta.duration)))||0,
+        actualDur:0, bytes:b.size, ext:urlExt(url)||(tr&&tr.meta&&tr.meta.ext)||'',
         online:!!(tr&&tr.meta&&tr.meta.id)
       });
       if(trialed || dec.trial){
@@ -482,7 +482,7 @@ function startOnline(url, tr){
      而设了它，遇到「不回 ACAO 的 CDN」反而会连加载都失败，
      表现就是点了歌一直转圈、进不了播放状态。 */
   audioB.removeAttribute('crossorigin');
-  audioB.src=url;
+  audioB.src=desktopUrl(url);
   spFade=0; applyVolume(true);                   // 音量从第一帧就按滑块生效，不再先最大声
   /* v1.9.32：并行 HEAD 探真实体积，供试听判据交叉印证；无 CORS 时静默跳过，绝不阻塞出声。 */
   if(tr&&tr.kind==='online'&&tr.meta&&tr.meta.id){
@@ -793,7 +793,7 @@ function bindAudio(el){
   el.addEventListener('ended',onEnded);
   el.addEventListener('play',()=>{ if(el!==activeEl) return; state.playing=true; setIcon(true); updateDisplay(); });
   el.addEventListener('pause',()=>{ if(el!==activeEl) return; state.playing=false; setIcon(false); });
-  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } { const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):opSrc; setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
+  el.addEventListener('error',()=>{ if(el!==activeEl) return; if(!el.getAttribute('src')) return; if(el===audioB&&opSrc){ if(blobReady){ adoptBlob(); return; } if(cacheUrl){ /* 网络流挂了但缓存在下：别报错，安静等缓存，完成自动播 */ pendingAutoPlay=true; return; } { const _pl=currentPl(); const _tr=_pl&&state.track>=0?_pl.tracks[state.track]:null; if(_tr&&_tr.kind==='online'&&_tr.name&&typeof autoRelinkOnError==='function'){ autoRelinkOnError(state.track); return; } } toast('在线播放失败：链接失效或网络中断，稍后重试或换一首','err'); return; } if(el===audioO&&opSrc){ if(opStage===0){ if(blobReady){ adoptBlob(); return; } const ap=aliveProxies(); if(ap.length){ opStage=1; audioO.removeAttribute('crossorigin'); audioO.removeAttribute('data-blob'); audioO.src=ap[0]+encodeURIComponent(opSrc); return; } opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } if(opStage===1){ opStage=2; attachB(); audioB.src=blobReady?URL.createObjectURL(blobReady):desktopUrl(opSrc); setActive(audioB); play(); return; } } toast('无法播放：链接失效或文件不可用'+(el.error&&el.error.code?('（媒体错误 '+el.error.code+'）'):''),'err'); });
 }
 bindAudio(audio); bindAudio(audioO); bindAudio(audioB);
 /* ---- 缓冲状态巡检（v1.8.20-beta2）----

@@ -1,9 +1,14 @@
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.32';
-const APP_CODE = 123;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.33';
+const APP_CODE = 124;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.33', code:124, date:'2026-12-30', notes:[
+    '手机端音源大升级：APK 新增原生代理层（在 WebView 同源路径拦截），把桌面版验证过的 QQ 官方搜索 + mid 聚合真 FLAC、酷狗原唱链路搬进手机，绕开跨域与混合内容限制；无损完整版可直接播放与拖动进度，不再只靠常规源兜底。',
+    '新增整机数据备份与恢复：资料页「数据备份与恢复」可一键导出全部用户的歌单、收藏、最近播放、界面设置与自定义音源为 JSON，换手机、卸载重装前导出，导入后自动刷新还原。',
+    '同步修复桌面单文件版数据不保存：本地服务改为固定端口、数据目录随 exe 走，并增加本地快照，重启后收藏与设置不再丢失。'
+  ]},
   { v:'1.9.32', code:123, date:'2026-12-30', notes:[
     '新增「试听片段识别与拒收」（借鉴 LenoMusic 的判据并适配网页端）：30 秒预览、VIP 6 秒提示音这类能正常出声、不报错误的假完整歌，现在会在拿到真实时长/体积时当场判出，不再被当成完整曲播到一半就跳下一首。',
     '命中试听后自动按源列表 12345 轮转换源，跳过已拒收的链，最多轮转 5 次找完整版本；试听链一律不写入缓存和落盘，避免下次点同一首又从缓存命中 30 秒版。',
@@ -471,6 +476,11 @@ async function fetchBetaUpdate(manual){
 }
 
 async function fetchUpdateInfo(manual){
+  /* 桌面单文件版不走 APK 更新通道，避免误提示下载安卓安装包 */
+  if(window.__desktopMode){
+    if(manual) toast('桌面版不走 APK 更新通道：替换 index.html 后重新打包 exe 即可','warn');
+    return null;
+  }
   /* 测试版通道优先：它可能是 beta，也可能是已提升的正式版（同一个地址） */
   if(updChannel()==='beta'){
     const b=await fetchBetaUpdate(manual);

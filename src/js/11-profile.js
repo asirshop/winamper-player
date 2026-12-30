@@ -394,3 +394,95 @@ $('btnExitApp').addEventListener('click',async ()=>{
   toast('数据已保存，可以直接关闭了','ok');
 });
 
+
+/* ================= 整机数据备份 / 恢复（v1.9.33） =================
+   换手机、卸载重装、清应用数据前先导出；备份是普通 JSON 文件，
+   APK 走系统「保存/分享」面板，网页与桌面版走浏览器下载。
+   包含 localStorage 里全部用户数据（歌单、收藏、最近播放、设置、自定义源）。 */
+function backupCollect(){
+  const o={};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k||k==='__ls_test__') continue;
+      o[k]=localStorage.getItem(k);
+    }
+  }catch(e){}
+  return {app:'winamper-gold',type:'winamper-backup',ver:(typeof APP_VER!=='undefined'?APP_VER:''),at:new Date().toISOString(),local:o};
+}
+function backupStamp(){
+  const d=new Date(), p=function(n){ return String(n).padStart(2,'0'); };
+  return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
+}
+async function backupExport(){
+  let json;
+  try{ json=JSON.stringify(backupCollect()); }catch(e){ toast('导出失败：数据读取异常','err'); return; }
+  const name='WINAMPER用户数据-'+backupStamp()+'.json';
+  const cap=window.Capacitor;
+  try{
+    if(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.Filesystem){
+      const FS=cap.Plugins.Filesystem;
+      const dir=(FS.Directory&&FS.Directory.Cache)||'CACHE';
+      const enc=(FS.Encoding&&FS.Encoding.UTF8)||'utf8';
+      await FS.writeFile({path:name,data:json,directory:dir,encoding:enc});
+      if(cap.Plugins.Share){
+        const u=await FS.getUri({path:name,directory:dir});
+        await cap.Plugins.Share.share({title:'WINAMPER 用户数据备份',text:'备份文件：'+name,url:(u&&u.uri)||'',dialogTitle:'保存或发送备份文件'});
+        toast('备份已生成，请在系统面板里保存到文件或网盘','ok');
+        return;
+      }
+      toast('备份已生成：'+name,'ok');
+      return;
+    }
+  }catch(e){}
+  try{
+    const blob=new Blob([json],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 1500);
+    toast('备份文件已开始下载：'+name,'ok');
+  }catch(e){
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(json).then(function(){ toast('当前环境不能下载，已把备份内容复制到剪贴板','ok'); });
+        return;
+      }
+    }catch(e2){}
+    toast('导出失败：当前环境不支持下载或剪贴板','err');
+  }
+}
+function backupApply(text){
+  let p;
+  try{ p=JSON.parse(text); }catch(e){ toast('导入失败：备份文件不是有效的 JSON','err'); return false; }
+  if(!p||p.type!=='winamper-backup'||!p.local||typeof p.local!=='object'){ toast('导入失败：这不是 WINAMPER 的备份文件','err'); return false; }
+  const keys=Object.keys(p.local);
+  if(!keys.length){ toast('导入失败：备份里没有任何用户数据','err'); return false; }
+  try{
+    let lang=null; try{ lang=localStorage.getItem('winamper_lang'); }catch(e){}
+    localStorage.clear();
+    keys.forEach(function(k){ try{ localStorage.setItem(k,String(p.local[k])); }catch(e){} });
+    if(lang!=null&&!(('winamper_lang') in p.local)){ try{ localStorage.setItem('winamper_lang',lang); }catch(e){} }
+  }catch(e){ toast('导入失败：写入本机存储出错','err'); return false; }
+  return true;
+}
+(function(){
+  const b=$('btnDataBackup'), r=$('btnDataRestore'), f=$('dataRestoreFile');
+  if(b) b.addEventListener('click',function(){ backupExport(); });
+  if(r&&f) r.addEventListener('click',function(){ f.value=''; f.click(); });
+  if(f) f.addEventListener('change',function(){
+    const file=f.files&&f.files[0]; if(!file) return;
+    const rd=new FileReader();
+    rd.onload=function(){
+      const text=String(rd.result||'');
+      let p; try{ p=JSON.parse(text); }catch(e){ toast('导入失败：备份文件不是有效的 JSON','err'); return; }
+      if(!p||p.type!=='winamper-backup'||!p.local||typeof p.local!=='object'){ toast('导入失败：这不是 WINAMPER 的备份文件','err'); return; }
+      const n=Object.keys(p.local).length;
+      askConfirm('恢复数据备份？',['将覆盖当前所有用户（共 '+n+' 项数据）：歌单、收藏、设置、自定义音源','恢复完成后播放器会自动刷新，正在播放的歌曲会停止'],'恢复并刷新',function(){
+        if(backupApply(text)){ toast('已恢复，正在刷新…','ok'); setTimeout(function(){ try{ location.reload(); }catch(e){} }, 450); }
+      });
+    };
+    rd.onerror=function(){ toast('读取备份文件失败','err'); };
+    rd.readAsText(file,'utf-8');
+  });
+})();

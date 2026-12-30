@@ -45,6 +45,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BluetoothPlugin.class); // 蓝牙断开暂停 / 重连续播（v1.7.0）
         registerPlugin(HttpPlugin.class);      // 原生 HTTP GET：排行榜接口绕开 WebView 跨域（v1.8.15）
         super.onCreate(savedInstanceState);
+        // v1.9.33：原生代理层（QQ 官方搜索 + mid 真 FLAC + 酷狗原唱 + Range 流式音频），
+        // 在 WebView 同源路径上拦截，彻底绕开 CORS 与混合内容限制。
+        if (bridge != null) {
+            bridge.setWebViewClient(new NativeProxyClient(bridge));
+        }
         // Android 13+ 通知栏权限：锁屏媒体控制的通知需要它才显示（拒绝也不影响播放本身）
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 4711);
