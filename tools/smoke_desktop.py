@@ -56,7 +56,7 @@ async def main():
         print("页面环境:", env)
         assert env["desktop"] and env["proxy"].startswith("/proxy?url="), "桌面注入未生效"
         assert "酷狗·原唱" in env["sources"] and "QQ·原唱母带" in env["sources"], "桌面源未注册"
-        assert env["ver"] == "1.9.33"
+        assert env["ver"] == "1.9.34"
 
         # 3) 前端真实搜索：应走酷狗源拿到单人原唱
         await page.click("#btnSearch")

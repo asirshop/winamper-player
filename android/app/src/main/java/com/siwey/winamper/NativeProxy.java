@@ -321,7 +321,7 @@ public final class NativeProxy {
                 if (arr != null && arr.length() > 0) { rowsJson = arr.toString(); break; }
             } catch (Throwable ignored) {}
         }
-        if (rowsJson == null) return "{\"list\":[]}";
+        if (rowsJson == null) return qqSearchSmartbox(kw, limit);
         try {
             JSONArray rows = new JSONArray(rowsJson);
             JSONArray out = new JSONArray();
@@ -363,6 +363,41 @@ public final class NativeProxy {
             }
             sortSongs(out);
             return "{\"list\":" + trim(out, limit).toString() + "}";
+        } catch (Throwable t) {
+            return "{\"list\":[]}";
+        }
+    }
+
+    /* QQ 主搜索偶发风控（code 0 但列表空）时改用联想接口：原唱通常排第一位 */
+    private static String qqSearchSmartbox(String kw, int limit) {
+        try {
+            String url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=" + enc(kw)
+                    + "&format=json&inCharset=utf-8&outCharset=utf-8";
+            String text = getText(url, null, 12000);
+            if (text == null) return "{\"list\":[]}";
+            JSONObject root = new JSONObject(text);
+            JSONObject data = root.optJSONObject("data");
+            JSONObject song = data == null ? null : data.optJSONObject("song");
+            JSONArray rows = song == null ? null : song.optJSONArray("itemlist");
+            JSONArray out = new JSONArray();
+            if (rows == null) return "{\"list\":[]}";
+            for (int i = 0; i < rows.length() && out.length() < limit; i++) {
+                JSONObject it = rows.optJSONObject(i);
+                if (it == null) continue;
+                String mid = it.optString("mid", "");
+                if (mid.isEmpty()) continue;
+                JSONObject o = new JSONObject();
+                o.put("name", it.optString("name", ""));
+                o.put("art", it.optString("singer", ""));
+                o.put("album", "");
+                o.put("mid", mid);
+                o.put("duration", 0);
+                o.put("size", 0);
+                o.put("ext", "mp3");
+                o.put("paid", false);
+                out.put(o);
+            }
+            return "{\"list\":" + out.toString() + "}";
         } catch (Throwable t) {
             return "{\"list\":[]}";
         }
@@ -424,9 +459,7 @@ public final class NativeProxy {
         for (String k : new String[]{"Live", "live", "翻唱", "伴奏", "Cover", "cover", "DJ", "版", "Remix"}) {
             if (name.contains(k)) { bad = true; break; }
         }
-        int s = (solo && !bad) ? 0 : 1;
-        if (x.optBoolean("paid", false)) s += 2;
-        return s;
+        return (solo && !bad) ? 0 : 1;
     }
 
     private static JSONArray trim(JSONArray arr, int limit) throws Exception {
