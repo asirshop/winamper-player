@@ -742,7 +742,7 @@ async function autoMatchLrc(tr){
   }
   if(!best){ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); return; }
   let lrcText=null;
-  try{ lrcText=await gdLyric(best); }catch(e){}
+  try{ lrcText=await gdLyric(best, tr.name, tr.art); }catch(e){}
   if(lrcText&&lrcText.trim()){ tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText); toast('已自动匹配歌词'); }
   else{ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); }
 }

@@ -1,6 +1,6 @@
 {
-  "version": "1.9.42",
-  "code": 133,
-  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.42/winamper-gold-v1.9.42.apk",
-  "notes": ["频谱恢复原样：撤销手机端降帧、去阴影和像素预算限制，手机与电脑统一绘制逻辑；保留电台重连修复"]
+  "version": "1.9.43",
+  "code": 134,
+  "url": "https://gitee.com/siwey/winamper-player/releases/download/v1.9.43/winamper-gold-v1.9.43.apk",
+  "notes": ["修复歌词匹配总提示该候选无歌词：QQ/酷狗非网易ID按歌名歌手到清羽网易曲库兜底查找歌词，自动匹配同步修复"]
 }

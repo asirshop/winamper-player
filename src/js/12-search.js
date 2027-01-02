@@ -412,10 +412,43 @@ async function srcLyric(s,id){
 /* 兼容旧调用名 */
 async function gdSearch(kw){ return srcSearch(curSrc(),kw); }
 async function gdPlay(id){ const r=await srcPlay(curSrc(),id,effQuality()); return r?r.url:null; }
-async function gdLyric(id){
+/* v1.9.43：歌词兜底。
+   桌面版/APK 的 QQ、酷狗原生源没有歌词接口，候选带的 lyricId 是 QQ mid / 酷狗 hash，
+   以前拿这个非网易 ID 去问清羽，网易不认 → 所有候选都「该候选无歌词」。
+   现在 id 不是纯数字（或按 id 取不到）时，用「歌名 歌手」到清羽的网易搜索里找一条同名结果，
+   再取它的歌词。纯数字的网易 ID 仍走原来的直取，行为不变。 */
+async function gdLyric(id, name, art){
   const order=orderedSources();
-  for(let i=0;i<order.length;i++){ const l=await srcLyric(order[i],id); if(l) return l; }
-  return null;
+  const sid=String(id||'').trim();
+  if(sid&&/^\d+$/.test(sid)){
+    for(let i=0;i<order.length;i++){ const l=await srcLyric(order[i],sid); if(l&&l.trim()) return l; }
+  }
+  const nm=String(name||'').trim();
+  if(!nm) return null;
+  const s=order.find(function(x){ return x.id==='liiiu'; })
+        ||order.find(function(x){ return x.kind==='meting2'; });
+  if(!s) return null;
+  const norm=function(v){ return String(v||'').replace(/[（(【\[].*$/,'').replace(/\s+/g,'').toLowerCase(); };
+  const want=norm(nm);
+  const kw=nm+(art?(' '+String(art).trim()):'');
+  let list=[];
+  try{
+    const d=await apiJson(s.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=10');
+    list=Array.isArray(d)?d:[];
+  }catch(e){ list=[]; }
+  if(!list.length) return null;
+  const artN=norm(art);
+  const hit=list.find(function(x){ return norm(x.name||x.title)===want && (!artN || norm(x.author||x.artist).indexOf(artN)>=0); })
+          ||list.find(function(x){ return norm(x.name||x.title)===want; })
+          ||list.find(function(x){ return !!artN && norm(x.author||x.artist).indexOf(artN)>=0; })
+          ||list[0];
+  let txt=null;
+  try{ if(hit.lrc||hit.lyric) txt=await apiText(hit.lrc||hit.lyric); }catch(e){}
+  if((!txt||txt.indexOf('[')<0)){
+    const lid=((String(hit.url||hit.lrc||'')).match(/[?&]id=(\d+)/)||[])[1];
+    if(lid){ try{ txt=await srcLyric(s,lid); }catch(e){} }
+  }
+  return (txt&&txt.trim())?txt:null;
 }
 
 /* ===== 音质选择 ===== */
@@ -1164,7 +1197,7 @@ $('lyricPickList').addEventListener('click',async e=>{
   const tr=currentPl().tracks[state.track]; if(!tr) return;
   toast('正在加载歌词…');
   /* LRCLIB 候选自带歌词文本，直接用；原接口候选仍走 gdLyric，一行未改 */
-  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id);
+  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id, cand.name, cand.art);
   if(!lrcText||!lrcText.trim()){ toast('该候选无歌词','warn'); return; }
   tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText);
   $('lyricMask').classList.remove('show');

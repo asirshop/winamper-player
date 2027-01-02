@@ -4311,7 +4311,7 @@ async function autoMatchLrc(tr){
   }
   if(!best){ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); return; }
   let lrcText=null;
-  try{ lrcText=await gdLyric(best); }catch(e){}
+  try{ lrcText=await gdLyric(best, tr.name, tr.art); }catch(e){}
   if(lrcText&&lrcText.trim()){ tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText); toast('已自动匹配歌词'); }
   else{ toast('没自动匹配到歌词，可点「在线匹配歌词」自己改关键词搜','warn'); }
 }
@@ -5807,9 +5807,14 @@ if($('eqSaveCustom')){
 /* ================= 版本号与更新说明 =================
    APP_VER 是唯一版本来源：发布新版只改这两行 + 往 CHANGELOG 顶部加一条，
    标题栏徽标、页脚和"检查更新"比较全从这里取，不会出现三处对不上的情况。 */
-const APP_VER  = '1.9.42';
-const APP_CODE = 133;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
+const APP_VER  = '1.9.43';
+const APP_CODE = 134;                       /* 对应 android/app/build.gradle 的 versionCode，必须同步加 1 */
 const CHANGELOG = [
+  { v:'1.9.43', code:134, date:'2027-01-02', notes:[
+    '修复「匹配歌词总是提示该候选无歌词」：桌面版和 APK 的 QQ/酷狗原生源没有歌词接口，候选带的曲目 ID 是 QQ mid / 酷狗 hash，不是网易数字 ID；以前直接拿它去问清羽，地址对不上，所以每个候选都取不到歌词。',
+    '现在纯数字的网易 ID 仍按原样直取；非数字 ID（或按 ID 取不到）会自动用「歌名 歌手」到清羽的网易曲库里找同名同歌手的条目再取歌词，点歌自动匹配也走同一兜底。',
+    '同步修复自动匹配歌词在 QQ / 酷狗 歌曲上取不到歌词的问题。'
+  ]},
   { v:'1.9.42', code:133, date:'2026-12-30', notes:[
     '频谱完全恢复原样：撤销 v1.9.40 给手机端加的降帧、去阴影和像素预算限制，手机与电脑现在用同一套绘制逻辑（同样的帧率、霓虹辉光、分区与粒子效果），只保留 v1.9.41 的电台重连修复。',
     '确认卡顿与频谱无关（频谱只在出声后绘制，不参与连接和缓冲）；上一版的降载属于多余改动，现已撤回。'
@@ -7426,10 +7431,43 @@ async function srcLyric(s,id){
 /* 兼容旧调用名 */
 async function gdSearch(kw){ return srcSearch(curSrc(),kw); }
 async function gdPlay(id){ const r=await srcPlay(curSrc(),id,effQuality()); return r?r.url:null; }
-async function gdLyric(id){
+/* v1.9.43：歌词兜底。
+   桌面版/APK 的 QQ、酷狗原生源没有歌词接口，候选带的 lyricId 是 QQ mid / 酷狗 hash，
+   以前拿这个非网易 ID 去问清羽，网易不认 → 所有候选都「该候选无歌词」。
+   现在 id 不是纯数字（或按 id 取不到）时，用「歌名 歌手」到清羽的网易搜索里找一条同名结果，
+   再取它的歌词。纯数字的网易 ID 仍走原来的直取，行为不变。 */
+async function gdLyric(id, name, art){
   const order=orderedSources();
-  for(let i=0;i<order.length;i++){ const l=await srcLyric(order[i],id); if(l) return l; }
-  return null;
+  const sid=String(id||'').trim();
+  if(sid&&/^\d+$/.test(sid)){
+    for(let i=0;i<order.length;i++){ const l=await srcLyric(order[i],sid); if(l&&l.trim()) return l; }
+  }
+  const nm=String(name||'').trim();
+  if(!nm) return null;
+  const s=order.find(function(x){ return x.id==='liiiu'; })
+        ||order.find(function(x){ return x.kind==='meting2'; });
+  if(!s) return null;
+  const norm=function(v){ return String(v||'').replace(/[（(【\[].*$/,'').replace(/\s+/g,'').toLowerCase(); };
+  const want=norm(nm);
+  const kw=nm+(art?(' '+String(art).trim()):'');
+  let list=[];
+  try{
+    const d=await apiJson(s.base+'?server=netease&type=search&id='+encodeURIComponent(kw)+'&limit=10');
+    list=Array.isArray(d)?d:[];
+  }catch(e){ list=[]; }
+  if(!list.length) return null;
+  const artN=norm(art);
+  const hit=list.find(function(x){ return norm(x.name||x.title)===want && (!artN || norm(x.author||x.artist).indexOf(artN)>=0); })
+          ||list.find(function(x){ return norm(x.name||x.title)===want; })
+          ||list.find(function(x){ return !!artN && norm(x.author||x.artist).indexOf(artN)>=0; })
+          ||list[0];
+  let txt=null;
+  try{ if(hit.lrc||hit.lyric) txt=await apiText(hit.lrc||hit.lyric); }catch(e){}
+  if((!txt||txt.indexOf('[')<0)){
+    const lid=((String(hit.url||hit.lrc||'')).match(/[?&]id=(\d+)/)||[])[1];
+    if(lid){ try{ txt=await srcLyric(s,lid); }catch(e){} }
+  }
+  return (txt&&txt.trim())?txt:null;
 }
 
 /* ===== 音质选择 ===== */
@@ -8178,7 +8216,7 @@ $('lyricPickList').addEventListener('click',async e=>{
   const tr=currentPl().tracks[state.track]; if(!tr) return;
   toast('正在加载歌词…');
   /* LRCLIB 候选自带歌词文本，直接用；原接口候选仍走 gdLyric，一行未改 */
-  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id);
+  const lrcText = cand.src==='lrclib' ? cand.lrcTxt : await gdLyric(cand.id, cand.name, cand.art);
   if(!lrcText||!lrcText.trim()){ toast('该候选无歌词','warn'); return; }
   tr.lrc=lrcText; lyricPut(lyricKey(tr),lrcText); savePrefs(); setLrc(lrcText);
   $('lyricMask').classList.remove('show');
